@@ -4,7 +4,6 @@
 A route gets the shared parts of the board (board.py) from `request.app.state.board`. work_view.py makes the rows
 and the parts that these pages show.
 """
-from contextlib import closing
 from datetime import datetime, timedelta, timezone
 import re
 import secrets
@@ -15,14 +14,16 @@ from fastapi.responses import RedirectResponse
 from gemba.agents.autopilot import SIZE_REQUEST
 from gemba.measures.upstream import upstream_link
 from gemba.pages import page_api, settings_overview, work_item
-from gemba.pages.board import overdue, waited
-from gemba.pages.work_view import (action_notes, after_triage, agent_panel, by_due, floor_attention, inventories,
-                                   item_decisions, item_messages, item_notices, item_receipt, my_actions, open_work,
-                                   owner_steps, receipt_json, triage_plan, undoable, work_in_view)
+from gemba.pages.board import overdue
+from gemba.pages.work_view import (action_notes, after_triage, agent_panel, by_due, exceptions_receiver, floor_attention,
+                                   floor_decisions, floor_progress, floor_records, floor_working, inventories, item_can,
+                                   item_decisions, item_facts, item_head, item_history, item_messages, item_notices,
+                                   item_receipt, my_actions, open_work, owner_steps, reader_actions, receipt_json,
+                                   triage_owner, triage_plan, undoable, work_in_view)
 from gemba.work import escalation
-from gemba.work.direction import DOING, stages, standing
-from gemba.work.ledger import LedgerConflict, LedgerInvalid, LedgerNotFound, receipt
-from gemba.work.personal import is_personal, revise
+from gemba.work.direction import stages
+from gemba.work.ledger import LedgerConflict, LedgerInvalid, LedgerNotFound
+from gemba.work.personal import revise
 from gemba.work.protection import Journal
 
 router=APIRouter()
@@ -66,43 +67,21 @@ def api_floor(request:Request,department:str="",mine:str=""):
     every=board.ledger.list_work(project)
     titles={w["id"]:w["title"] for w in every}
     sessions=board.autopilot.sessions(project)
-    reports,merges=board.autopilot.reports(project,100),board.autopilot.merges(project,100)
-    where=standing(every,sessions,reports,merges,board.autopilot.queue(project))
-    day_ago=datetime.now(timezone.utc)-timedelta(days=1)
-    finished_day=(sum(r["report_at"]>day_ago.timestamp() for r in reports)
-                  +sum(datetime.fromisoformat(m["at"])>day_ago for m in merges))
-    # Only a reader with the "operate" grant sees which tool an agent uses, as on the Departments page.
-    identity=board.access.allows(who,project,"operate")
-    working=[{"work_id":s["work_id"],"title":titles.get(s["work_id"],f"GF-{s['work_id']}"),
-              "doing":DOING[s["purpose"]],
-              "tool":s["tool"].capitalize() if identity else None,
-              "working_for":waited(s["started_at"])}
-             for s in sessions if s["state"]=="working"]
-    # The reader's open actions, and those offered to them as a notice backup (PRD 175). A to-do is not a decision.
-    offered=board.workflow.backup_offers(project,who)
-    actions=sorted((a for a in board.ledger.list_actions(project) if a["state"]=="open" and (a["owner"]==who or a["id"] in offered)),key=by_due)
-    decisions=[{"body":a["body"],"work_id":a["work_id"],"title":titles[a["work_id"]],"due":settings_overview.when(a["due_at"]),
-                "overdue":overdue(a["due_at"]),"waiting":waited(a["created_at"])} for a in actions if a["kind"]!="todo"]
-    attention=floor_attention(board,project)
-    records=[r for r in every if r["state"] not in ("done","declined","duplicate")]
+    actions=reader_actions(board,project,who)
     floor=board.workflow.floor(project)
     departments=[d["role"] for d in floor]
     # A query parameter, so Back, reload and a shared link keep the filter (AF-037). The project filter is the project switch.
     if department: floor=[d for d in floor if d["role"]==department]
-    if mine:
-        # Mine: work you own or hold an open action on (U-05).
-        held={a["work_id"] for a in actions}
-        records=[r for r in records if r["owner"]==who or r["id"] in held]
-    return {"autopilot_on":bool(board.autopilot.settings(project)["enabled"]),"working":working,"decisions":decisions,
-            "finished_day":finished_day,
-            "finished":[{**f,"work_id":f["id"],"at":settings_overview.when(f["at"].isoformat())} for f in where["finished"]],
-            "next":[{**n,"work_id":n["id"]} for n in where["next"]],"deferred":where["deferred"],
+    return {"autopilot_on":bool(board.autopilot.settings(project)["enabled"]),
+            "working":floor_working(sessions,titles,board.access.allows(who,project,"operate")),
+            "decisions":floor_decisions(actions,titles),
+            **floor_progress(board,project,every,sessions),
             "stages":stages(board.autopilot.settings(project)["plan"],board.autopilot.target(project)[0]),
-            "attention":attention,
+            "attention":floor_attention(board,project),
             "saved":receipt_json(request),
             "capture":{"csrf":board.shell(request)["csrf"],"key":secrets.token_urlsafe(20)} if board.editable(who,project,"write") else None,
             "departments":departments,"department":department,"mine":bool(mine),"floor":floor,
-            "work":open_work(board,project,records)}
+            "work":open_work(board,project,floor_records(every,who,actions,mine))}
 
 @router.get("/search")
 def search(request:Request,q:str=""):
@@ -172,19 +151,13 @@ def api_work_item(request:Request,number:int):
     project=request.state.project
     who=board.actor(request,"read")
     rec=board.ledger.get_work(project,number)
-    can=dict(write=board.editable(who,project,"write"),complete=board.editable(who,project,"own_action"),
-             triage=board.editable(who,project,"triage"),operate=board.editable(who,project,"operate"),
-             personal=is_personal(rec,who) and board.editable(who,project,"own_action"))
+    can=item_can(board,project,rec,who)
     actions=[a for a in board.ledger.list_actions(project) if a["work_id"]==number]
     open_actions=[a for a in actions if a["state"]=="open"]
     notices=item_notices(board,project,who,actions)
     decisions,departments=item_decisions(board,project,rec,open_actions)
-    with closing(board.ledger._connect()) as db:
-        # Who receives the exceptions of a department case (PRD 101).
-        exceptions_to=escalation.current(db,project)
     delivery=board.workflow.delivery(project,number)
     plan,issue=board.ledger.plan(project,number),board.ledger.issue_intake(project,number)
-    events=board.ledger.events(project,number)
 
     steps=owner_steps(board,project,open_actions)
     def open_action(a):
@@ -194,34 +167,22 @@ def api_work_item(request:Request,number:int):
                 "forms":work_item.action_forms(rec,a,who,can,steps.get(a["id"]),notices.get(a["id"]))}
 
     # The newest session of the item, an open one first.
-    sessions=board.autopilot.sessions(project,number)
-    session=sessions[0] if sessions else None
+    session=next(iter(board.autopilot.sessions(project,number)),None)
     agent,stop=agent_panel(rec,session,who,can,open_actions,steps) if session else (None,[])
-    saved=item_receipt(request)
 
-    # Triage suggests the item's owner only while they can still read the project; the decision would refuse anyone else.
     decide=work_item.triage_form(rec,can,decisions=decisions,departments=departments,plan=plan,
-        triage_owner=rec["owner"] if rec["owner"] and board.access.allows(rec["owner"],project,"read") else who)
+                                 triage_owner=triage_owner(board,project,rec,who))
     # A new item waits for this decision, so the page shows the form at the top. Later it is a seldom-used form.
     new=rec["state"]=="needs_triage"
-    kind="Personal to-do" if rec["kind"]=="todo" else rec["kind"].capitalize()
-    return {"id":rec["id"],"title":rec["title"],"kind":kind,"detail":rec["detail"] or "",
-            "where":work_item.STATE_WORDS.get(rec["state"],rec["state"]),
-            "stage":work_item.STAGES.get(rec["state"]) if rec["kind"]=="request" else None,
-            "csrf":board.shell(request)["csrf"],"saved":saved,"decide":decide if new else None,"actions":[open_action(a) for a in open_actions],"agent":agent,
+    more=work_item.more_forms(rec,who,can,issue=issue,delivery=delivery,exceptions_to=exceptions_receiver(board,project))
+    return {**item_head(rec),
+            "csrf":board.shell(request)["csrf"],"saved":item_receipt(request),"decide":decide if new else None,
+            "actions":[open_action(a) for a in open_actions],"agent":agent,
             "messages":item_messages(board,project,number,who),
             "message_form":work_item.message_form(rec,can),
-            "history":[{"text":work_item.history_text(e),"linked":e["payload"].get("duplicate_of") or e["payload"].get("plan_from"),
-                        "who":e["actor"],"when":settings_overview.when(e["created_at"])} for e in reversed(events)],
-            "forms":([decide] if decide and not new else [])
-                +work_item.more_forms(rec,who,can,issue=issue,delivery=delivery,exceptions_to=exceptions_to)+stop,
-            "facts":work_item.facts(rec,receipt=receipt(rec),
-                issue=issue,plan=plan,delivery=delivery,session=session,
-                # A department case: the Engineering work opened from it.
-                linked=[w for w in board.ledger.list_work(project) if w["origin"]==f"case/{number}"],
-                proposal=board.ledger.proposed_change(project,number),closed_actions=[a for a in actions if a["state"]!="open"],
-                artifacts=board.ledger.artifacts(project,number),
-                requests=board.autopilot.requests(session["id"]) if session else [])}
+            "history":item_history(board.ledger.events(project,number)),
+            "forms":([decide] if decide and not new else [])+more+stop,
+            "facts":item_facts(board,project,rec,actions,session,issue,plan,delivery)}
 
 @router.post("/work/{work_id}/personal")
 async def personal(request:Request,work_id:int):

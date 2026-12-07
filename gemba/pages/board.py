@@ -147,31 +147,39 @@ class Board:
         """True when the person may make the change."""
         return bool(name) and self.access.allows(name,project,permission)
 
+    def menu_counts(self,project,user):
+        """The badges of the menu: the work that needs triage and the reader's open actions."""
+        ledger=self.ledger
+        return {"triage":sum(w["state"]=="needs_triage" for w in ledger.list_work(project)),
+                "actions":sum(a["state"]=="open" for a in ledger.list_actions(project,user))+len(self.workflow.backup_offers(project,user))}
+
+    def role(self,project,user):
+        """The reader's role on the project, or None."""
+        if not (user and project): return None
+        return next((g["role"] for g in self.access.project_grants(project)[0] if g["name"]==user),None)
+
     def shell(self,request):
         """What the shell of each page shows: the reader, the project, the menu's counts and the status line.
         board.html reads it for a server page, and GET /api/shell sends it to a React page."""
-        access,ledger=self.access,self.ledger
+        access=self.access
         sess=request.state.session or {}
         user=sess.get("name")
         project=request.state.project
-        status=protection_status(ledger,project) if project else {}
-        if user and not access.allows(user,project,"operate"): status={**status,"agents":None,"waiting":None}
-        # Sidebar badges: work needing triage and the reader's open actions; no badge when the reader cannot see the project.
-        counts={}
-        if user and project and access.allows(user,project,"read"):
-            counts={"triage":sum(w["state"]=="needs_triage" for w in ledger.list_work(project)),
-                    "actions":sum(a["state"]=="open" for a in ledger.list_actions(project,user))+len(self.workflow.backup_offers(project,user))}
-        # The reader's role on this project, shown under their name in the account menu.
-        role=next((g["role"] for g in access.project_grants(project)[0] if g["name"]==user),None) if user and project else None
-        return {"user":user,"role":role,"csrf":sess.get("csrf"),"project":project,"projects":request.state.projects,
-                "status":status,"counts":counts,"autopilot_on":bool(project and self.autopilot.settings(project)["enabled"]),
-                "can_operate":self.editable(user,project,"operate"),
+        operates=self.editable(user,project,"operate")
+        status=protection_status(self.ledger,project) if project else {}
+        if user and not operates: status={**status,"agents":None,"waiting":None}
+        return {"user":user,"csrf":sess.get("csrf"),"project":project,"projects":request.state.projects,
+                # The reader's role on this project, shown under their name in the account menu.
+                "role":self.role(project,user),
+                # No badge when the reader cannot see the project.
+                "status":status,"counts":self.menu_counts(project,user) if self.editable(user,project,"read") else {},
+                "autopilot_on":bool(project and self.autopilot.settings(project)["enabled"]),
+                "can_operate":operates,
                 # Open alerts of the factory itself, for a reader with the "operate" grant; None hides the menu link.
-                "alerts":sum(a["closed_at"] is None for a in self.autopilot.alerts())
-                         if user and project and access.allows(user,project,"operate") else None,
+                "alerts":sum(a["closed_at"] is None for a in self.autopilot.alerts()) if operates else None,
                 "personal":access.personal_settings(user) if user else None,
                 # The same check the Personal settings page makes, so a role it refuses is not shown the link.
-                "can_set_personal":bool(user and project and access.allows(user,project,"own_action"))}
+                "can_set_personal":self.editable(user,project,"own_action")}
 
     def page(self,request,title,screen,**values):
         """A page that the server makes from a template."""

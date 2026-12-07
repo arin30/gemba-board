@@ -182,16 +182,12 @@ gemba/vault/vault_catalog.py::seal cyclomatic
 gemba/vault/vault_receiver.py::receive cyclomatic
 gemba/pages/settings_routes.py::add_project cyclomatic
 gemba/pages/work_view.py::agent_panel cyclomatic
-gemba/pages/work_routes.py::api_floor cyclomatic
 gemba/pages/settings_routes.py::api_operations cyclomatic
 gemba/pages/measures_routes.py::api_quality cyclomatic
-gemba/pages/work_routes.py::api_work_item cyclomatic
 gemba/pages/work_routes.py::complete cyclomatic
 gemba/pages/settings_routes.py::grant_access cyclomatic
 gemba/pages/work_view.py::item_decisions cyclomatic
-gemba/pages/work_view.py::my_actions cyclomatic
 gemba/pages/boundary.py::refused_at_boundary cyclomatic
-gemba/pages/board.py::shell cyclomatic
 gemba/pages/work_routes.py::triage cyclomatic
 gemba/pages/board.py::write_form cyclomatic
 gemba/pages/work_view.py::work_in_view cyclomatic

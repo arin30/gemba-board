@@ -5,6 +5,8 @@ real `tmux` and real `git`. It needs no agent tool, no sign-in and no GitHub.
 
 Run the rehearsal after a change to the autopilot, the session script, a harness or a forge.
 
+A maintainer can also start it on GitHub: open Actions, select the workflow `rehearsal` and select "Run workflow".
+
 ## How to run it
 
 1. Install Docker and start it.

@@ -3,7 +3,8 @@ open actions, the parts of the item page and the receipt of a save.
 
 Each function that reads the records takes the shared parts of the board (board.py) or the request.
 """
-from datetime import datetime, timezone
+from contextlib import closing
+from datetime import datetime, timedelta, timezone
 import html
 import re
 import textwrap
@@ -16,8 +17,10 @@ from gemba.agents.autopilot import is_proposal
 from gemba.measures.upstream import public_id
 from gemba.pages import settings_overview, work_item
 from gemba.pages.board import TEMPLATES, overdue, waited
-from gemba.work.direction import DOING
+from gemba.work import escalation
+from gemba.work.direction import DOING, standing
 from gemba.work.ledger import PLAN_FIELDS, TRIAGE_DECISIONS, LedgerNotFound, receipt
+from gemba.work.personal import is_personal
 
 
 def work_in_view(records, view, who):
@@ -112,12 +115,16 @@ def reader_step(action,step,can_close,can_answer):
     if step=="answer" and not can_answer: return "form"
     return step
 
+def reader_actions(board,project,who):
+    """The reader's open actions, and those offered to them as a notice backup (PRD 175), soonest due first."""
+    offered=board.workflow.backup_offers(project,who)
+    return sorted((a for a in board.ledger.list_actions(project)
+                   if a["state"]=="open" and (a["owner"]==who or a["id"] in offered)),key=by_due)
+
 def my_actions(board,project,who):
     """The reader's open actions, and those offered to them as a notice backup (PRD 175), soonest due first
     (page_api.MyAction)."""
-    every=board.ledger.list_actions(project)
-    offered=board.workflow.backup_offers(project,who)
-    actions=sorted((a for a in every if a["state"]=="open" and (a["owner"]==who or a["id"] in offered)),key=by_due)
+    actions=reader_actions(board,project,who)
     steps=owner_steps(board,project,actions)
     notices={a["id"]:n for a in actions for n in board.workflow.notice_status(project,a["id"]) if n["recipient"]==who}
     can_close,can_answer=board.editable(who,project,"own_action"),board.editable(who,project,"operate")
@@ -159,6 +166,39 @@ def floor_attention(board,project):
                               +(f" · {feed['last_error']}" if feed["last_error"] else "")})
     return attention
 
+def floor_progress(board,project,every,sessions):
+    """What the agents finished and what comes next, for the Factory floor (page_api.Floor)."""
+    reports,merges=board.autopilot.reports(project,100),board.autopilot.merges(project,100)
+    where=standing(every,sessions,reports,merges,board.autopilot.queue(project))
+    day_ago=datetime.now(timezone.utc)-timedelta(days=1)
+    finished_day=(sum(r["report_at"]>day_ago.timestamp() for r in reports)
+                  +sum(datetime.fromisoformat(m["at"])>day_ago for m in merges))
+    return {"finished_day":finished_day,
+            "finished":[{**f,"work_id":f["id"],"at":settings_overview.when(f["at"].isoformat())} for f in where["finished"]],
+            "next":[{**n,"work_id":n["id"]} for n in where["next"]],"deferred":where["deferred"]}
+
+def floor_records(every,who,actions,mine):
+    """The open work of the Factory floor. With "mine": the work that the reader owns or holds an open action on
+    (U-05)."""
+    records=[r for r in every if r["state"] not in ("done","declined","duplicate")]
+    if not mine: return records
+    held={a["work_id"] for a in actions}
+    return [r for r in records if r["owner"]==who or r["id"] in held]
+
+def floor_working(sessions,titles,show_tool):
+    """The sessions that work now. Only a reader with the "operate" grant sees which tool an agent uses, as on
+    the Departments page."""
+    return [{"work_id":s["work_id"],"title":titles.get(s["work_id"],f"GF-{s['work_id']}"),
+             "doing":DOING[s["purpose"]],
+             "tool":s["tool"].capitalize() if show_tool else None,
+             "working_for":waited(s["started_at"])}
+            for s in sessions if s["state"]=="working"]
+
+def floor_decisions(actions,titles):
+    """The decisions that wait for the reader. A to-do is not a decision."""
+    return [{"body":a["body"],"work_id":a["work_id"],"title":titles[a["work_id"]],"due":settings_overview.when(a["due_at"]),
+             "overdue":overdue(a["due_at"]),"waiting":waited(a["created_at"])} for a in actions if a["kind"]!="todo"]
+
 def by_due(action):
     """Soonest due first, unscheduled last, then oldest first. Writers store due times with Z or +00:00."""
     due=datetime.fromisoformat(action["due_at"]) if action["due_at"] else datetime.max.replace(tzinfo=timezone.utc)
@@ -188,6 +228,45 @@ def after_triage(board,project,work_id,undo=None,no_undo=False):
     if no_undo: saved["no_undo"]=1
     saved=urlencode(saved)
     return RedirectResponse(f"/work/{min(waiting)}?{saved}" if waiting else f"/?view=triage&{saved}",303)
+
+def item_can(board,project,rec,who):
+    """What the reader may do on the item page."""
+    return dict(write=board.editable(who,project,"write"),complete=board.editable(who,project,"own_action"),
+                triage=board.editable(who,project,"triage"),operate=board.editable(who,project,"operate"),
+                personal=is_personal(rec,who) and board.editable(who,project,"own_action"))
+
+def triage_owner(board,project,rec,who):
+    """Triage suggests the item's owner only while they can still read the project; the decision would refuse
+    anyone else."""
+    return rec["owner"] if rec["owner"] and board.access.allows(rec["owner"],project,"read") else who
+
+def item_head(rec):
+    """The top of the item page: what the item is and where it stands."""
+    return {"id":rec["id"],"title":rec["title"],"detail":rec["detail"] or "",
+            "kind":"Personal to-do" if rec["kind"]=="todo" else rec["kind"].capitalize(),
+            "where":work_item.STATE_WORDS.get(rec["state"],rec["state"]),
+            "stage":work_item.STAGES.get(rec["state"]) if rec["kind"]=="request" else None}
+
+def item_history(events):
+    """The item's events, the newest first."""
+    return [{"text":work_item.history_text(e),"linked":e["payload"].get("duplicate_of") or e["payload"].get("plan_from"),
+             "who":e["actor"],"when":settings_overview.when(e["created_at"])} for e in reversed(events)]
+
+def item_facts(board,project,rec,actions,session,issue,plan,delivery):
+    """The details of the item page (work_item.facts)."""
+    number=rec["id"]
+    return work_item.facts(rec,receipt=receipt(rec),
+        issue=issue,plan=plan,delivery=delivery,session=session,
+        # A department case: the Engineering work opened from it.
+        linked=[w for w in board.ledger.list_work(project) if w["origin"]==f"case/{number}"],
+        proposal=board.ledger.proposed_change(project,number),closed_actions=[a for a in actions if a["state"]!="open"],
+        artifacts=board.ledger.artifacts(project,number),
+        requests=board.autopilot.requests(session["id"]) if session else [])
+
+def exceptions_receiver(board,project):
+    """Who receives the exceptions of a department case (PRD 101)."""
+    with closing(board.ledger._connect()) as db:
+        return escalation.current(db,project)
 
 def item_notices(board,project,who,actions):
     """The reader's notice of each action that they own or that is offered to them as a notice backup."""
