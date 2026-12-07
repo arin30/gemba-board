@@ -1,0 +1,23 @@
+{# Where a notice for action a stands, on one line. The ping carries no content; the action itself stays on this board. #}
+{% if a.id in notices %}
+  {%- set state=notices[a.id] -%}
+  <p>
+    {%- if state.status=='held' -%}
+      Notice held · no qualified delivery channel enabled
+    {%- elif state.status=='sent' -%}
+      Sent to ntfy
+    {%- elif state.status=='refused' -%}
+      Notice not sent · ntfy refused 3 times
+    {%- elif state.status=='unknown' -%}
+      Delivery unknown
+    {%- elif state.status=='reserved' and state.channel=='ntfy' -%}
+      Notice waiting for ntfy
+    {%- else -%}
+      Notice {{state.status}}
+    {%- endif %}
+    {%- if state.last_at %} · {{state.last_at|when}} · {{state.last_at|waited}} ago{% endif %}
+    {%- if state.attempts %} · {{state.attempts}} of 3 tries{% endif %}
+    {%- if state.receipt %} · Channel receipt {{state.receipt}}{% endif %}
+    {%- if state.ack %} · Acknowledged {{state.ack}}{% endif -%}
+  </p>
+{%- endif %}

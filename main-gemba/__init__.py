@@ -1,0 +1,1 @@
+"""Gemba Factory board service."""

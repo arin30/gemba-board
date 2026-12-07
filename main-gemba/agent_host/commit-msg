@@ -1,0 +1,9 @@
+#!/bin/sh
+# gemba-session start copies this file into the hooks of each repository's checkout, so it runs in every worktree.
+# The owner's rule for commits made there: no commit credits Claude or another AI. Drop the
+# Co-authored-by lines, "Generated with" lines and other "<word>-by: <AI tool>" lines a tool adds;
+# gemba-session publish refuses any that remain.
+# grep and not sed -i: the sed of macOS has another -i and no flag for "ignore the case".
+grep -viE '^[[:space:]]*[a-z-]+-by:.*(claude|codex|gpt|gemini|anthropic|openai)|^[[:space:]]*co-authored-by:|generated (with|by).*(claude|codex|openai|anthropic)' "$1" > "$1.kept"
+# grep ends with 1 when no line stays, and with 2 when it could not read the message.
+if [ $? -le 1 ]; then mv "$1.kept" "$1"; else rm -f "$1.kept"; exit 1; fi

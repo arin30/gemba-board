@@ -1,0 +1,13 @@
+# Start the board on this computer:  docker compose up
+# Then open http://localhost:8080 . The first start prints the set-up code.
+services:
+  board:
+    build: .
+    ports:
+      - "127.0.0.1:8080:8080"  # this computer only. Put an HTTPS proxy before the board to open it to others.
+    volumes:
+      - gemba-data:/data
+    restart: unless-stopped
+
+volumes:
+  gemba-data:

@@ -1,0 +1,73 @@
+name: tests
+
+# Runs the whole suite on every pull request and on each push to main. Actions are pinned to commits.
+# The jobs run on GitHub-hosted machines: a public repository must not run the code of a stranger's
+# pull request on a maintainer's own server.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        python-version: ['3.11', '3.12']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      # uv's Pythons start without LD_LIBRARY_PATH; setup-python's Linux builds do not, and the board
+      # and its tests start child Pythons with a cleaned environment.
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+        with:
+          version: '0.13.7'
+          enable-cache: false
+      # The board's React pages (main-gemba/ui). The board package does not install without the built
+      # pages, and the build stops when the page script is above its size limit.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
+        with:
+          node-version: '24.22.3'
+      - name: pages
+        working-directory: main-gemba/ui
+        run: npm ci --ignore-scripts && npm run check && npm run build
+      - name: install
+        run: |
+          uv venv --seed --python ${{ matrix.python-version }} .venv
+          .venv/bin/pip install -c constraints.txt -e ./main-gemba -r requirements-test.txt
+      - name: test
+        # The native GPG tests are opt-in locally; CI runs them.
+        env:
+          GEMBA_NATIVE_GPG_TEST: '1'
+        # The second folder holds the test of the Claude Code status line in client/.
+        run: gpg --version | head -1 && .venv/bin/python -m pytest -q -n auto main-gemba tests
+
+  # Stops new errors and new functions above the complexity limits. CONTRIBUTING.md gives the limits.
+  quality:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+        with:
+          version: '0.13.7'
+          enable-cache: false
+      - name: install
+        run: |
+          uv venv --seed --python 3.12 .venv
+          .venv/bin/pip install -r requirements-test.txt
+      - name: ruff
+        run: .venv/bin/ruff check .
+      - name: complexity limits
+        run: .venv/bin/python tools/quality/check.py
+      - name: test of the check
+        run: .venv/bin/python -m pytest -q tools/quality

@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+"""gh with the voice check (common.md, "The owner's voice").
+
+What the agents post on GitHub shows as the owner's. This refuses a comment, a review or a close reason that has the
+signs of a bot, and says which signs it found. Every other gh command goes to the real gh unchanged.
+Install it as ~/.local/bin/gh in the agent container, in front of the real gh in PATH.
+"""
+import os
+from pathlib import Path
+import re
+import sys
+
+POSTS = {("pr", "comment"), ("issue", "comment"), ("issue", "create"), ("pr", "review"), ("pr", "close"), ("issue", "close")}
+TEXT_FLAGS = {"-b", "--body", "-c", "--comment"}
+FILE_FLAGS = {"-F", "--body-file"}
+PHRASES = re.compile(r"great question|i hope this helps|\bdelv(?:e|es|ed|ing)\b", re.IGNORECASE)
+EMOJI = re.compile("[\U0001F000-\U0001FAFF☀-➿️]")
+MAX_BULLETS = 5
+
+
+def signs_of_a_bot(text):
+    """What makes this text sound like a bot, as a list; empty when it may go."""
+    found = []
+    if "—" in text:
+        found.append("an em dash")
+    found += sorted({f'"{m.group(0).lower()}"' for m in PHRASES.finditer(text)})
+    if EMOJI.search(text):
+        found.append("an emoji")
+    prose, in_code = [], False
+    for line in text.splitlines():
+        if line.lstrip().startswith("```"):
+            in_code = not in_code
+        elif not in_code:
+            prose.append(line.lstrip())
+    if any(re.match(r"#{1,6} ", line) for line in prose):
+        found.append("a heading")
+    if sum(bool(re.match(r"(?:[-*+]|\d+\.) ", line)) for line in prose) > MAX_BULLETS:
+        found.append(f"more than {MAX_BULLETS} bullets")
+    return found
+
+
+def posted_texts(args):
+    """The texts that a gh command posts, and the arguments for the real gh. A text from --body-file is passed on
+    as --body, because stdin ("-") can be read only once."""
+    # shortcut: a short flag with its value attached (-bText) is not read; the agents write the flag apart.
+    texts, out, i = [], [], 0
+    while i < len(args):
+        flag, equals, value = args[i].partition("=")
+        if flag not in TEXT_FLAGS | FILE_FLAGS:
+            out.append(args[i])
+            i += 1
+            continue
+        if not equals:
+            i += 1
+            value = args[i] if i < len(args) else ""
+        if flag in FILE_FLAGS:
+            value = sys.stdin.read() if value == "-" else Path(value).read_text()
+            flag = "--body"
+        texts.append(value)
+        out += [flag, value]
+        i += 1
+    return texts, out
+
+
+def real_gh():
+    me = Path(__file__).resolve()
+    for folder in os.environ.get("PATH", "").split(os.pathsep):
+        candidate = Path(folder, "gh")
+        if candidate.is_file() and os.access(candidate, os.X_OK) and candidate.resolve() != me:
+            return str(candidate)
+    sys.exit("gh: the real gh is not in PATH")
+
+
+def main(args):
+    # The board updates a pull request's own text through gh api. That text is not a post, so it is not checked,
+    # the same as with gh pr create.
+    pull_request_text = any(re.fullmatch(r"repos/[^/]+/[^/]+/pulls/\d+", arg) for arg in args)
+    if args[:1] == ["api"] and not pull_request_text:
+        # gh api posts discussion replies and REST comments; check each body= and query= field it sends.
+        found = [sign for arg in args for key, _, value in [arg.partition("=")]
+                 if key in ("body", "query") for sign in signs_of_a_bot(value)]
+        if found:
+            sys.exit("gh: not posted. It shows as the owner's, and it has " + ", ".join(found) + ". Write it again as "
+                     "the owner writes: short, plain and human (\"The owner's voice\" in your instructions).")
+    elif tuple(args[:2]) in POSTS:
+        texts, args = posted_texts(args)
+        found = [sign for text in texts for sign in signs_of_a_bot(text)]
+        if found:
+            sys.exit("gh: not posted. It shows as the owner's, and it has " + ", ".join(found) + ". Write it again as "
+                     "the owner writes: short, plain and human (\"The owner's voice\" in your instructions).")
+    gh = real_gh()
+    os.execv(gh, [gh, *args])
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

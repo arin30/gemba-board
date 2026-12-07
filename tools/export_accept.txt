@@ -1,0 +1,3 @@
+secret-value main-gemba/sonar_key.py blob e20f1050e21e4846c22751b4008ee8cd59b346e1 lines 12 # the name of a repository secret, not its value
+secret-value main-gemba/test_notice_ntfy.py blob f195fa8bda81674ffb9dc9ea76fbacc200e35db5 lines 240 # a made-up token of a test
+secret-value main-gemba/ui/src/WorkItem.tsx blob d78c6c0aca947538cf052e107caf7f77c0f3ce46 lines 61 # the type of a form field, not a secret

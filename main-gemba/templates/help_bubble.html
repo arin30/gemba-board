@@ -1,0 +1,10 @@
+{# The help bubble on every page (U-93). It answers from the Help page itself; there is no language model.
+   Without script its form opens /help?q=..., which lists the best matching sections first (help_search.py);
+   board.js shows the same answers in the panel instead. It is an icon button at the end of the top bar, so it covers no control. #}
+{% from 'navigation.html' import icon %}
+<details class="help-bubble" name="topbar-menu"><summary title="Ask Help">{{icon('help')}}<span class="sr">Ask Help</span></summary>
+<div class="help-panel"><form method="get" action="/help" role="search" aria-label="Ask Help">
+<label>Your question <input type="search" name="q" maxlength="160" required placeholder="For example: how do I reply to a to-do?"></label>
+<button>Find answers</button></form>
+<div class="help-found" aria-live="polite"></div>
+<p class="meta"><a href="/help">All Help topics</a></p></div></details>

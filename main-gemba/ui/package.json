@@ -1,0 +1,39 @@
+{
+  "name": "gemba-board-pages",
+  "private": true,
+  "description": "The board pages that are made with React and the Atlassian components. docs/decisions/0001-board-pages-in-react.md has the rules.",
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
+  "scripts": {
+    "check": "tsc --noEmit",
+    "build": "vite build && node finish-build.cjs"
+  },
+  "dependencies": {
+    "@atlaskit/badge": "22.0.0",
+    "@atlaskit/breadcrumbs": "17.8.8",
+    "@atlaskit/button": "25.8.3",
+    "@atlaskit/css-reset": "8.4.10",
+    "@atlaskit/dropdown-menu": "22.0.0",
+    "@atlaskit/dynamic-table": "19.3.9",
+    "@atlaskit/heading": "8.0.0",
+    "@atlaskit/icon": "38.2.0",
+    "@atlaskit/lozenge": "17.0.9",
+    "@atlaskit/navigation-system": "12.0.1",
+    "@atlaskit/primitives": "22.8.0",
+    "@atlaskit/section-message": "10.3.0",
+    "@atlaskit/side-nav-items": "2.6.3",
+    "@atlaskit/textarea": "11.0.0",
+    "@atlaskit/textfield": "11.0.0",
+    "@atlaskit/tokens": "20.14.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@compiled/css": "2.0.0",
+    "@types/react": "18.3.31",
+    "@types/react-dom": "18.3.7",
+    "typescript": "7.0.2",
+    "vite": "8.3.8"
+  }
+}

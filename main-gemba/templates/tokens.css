@@ -1,0 +1,77 @@
+/* Design tokens: the only place colors, type, spacing and sizes are defined.
+   The values are the Atlassian Design System's (https://atlassian.design, package @atlaskit/tokens 20.14.0);
+   the comment on each line names the Atlassian token. The board keeps its own short names.
+   Status colors mean status only, and always appear next to an icon or a text label.
+   Contrast pairs are WCAG AA (4.5:1 or better for text, 3:1 or better for a form control's border). */
+:root {
+  color-scheme: light dark;
+
+  /* font.family.body and font.family.code. The board ships no font file: a device without Atlassian Sans
+     shows the next font in the list. */
+  --font-sans: "Atlassian Sans", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Ubuntu, "Helvetica Neue", sans-serif;
+  --font-mono: "Atlassian Mono", ui-monospace, Menlo, "Segoe UI Mono", "Ubuntu Mono", monospace;
+  --text-xs: 12px;   /* font.body.small, font.heading.xxsmall */
+  --text-md: 14px;   /* font.body, font.heading.xsmall */
+  --text-lg: 16px;   /* font.heading.small */
+  --text-xl: 20px;   /* font.heading.medium */
+  --text-xxl: 24px;  /* font.heading.large */
+  --heading-weight: 653;  /* font.weight.bold */
+
+  /* 4px scale: space.050, 100, 150, 200, 250, 300 and 500 */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-10: 40px;
+
+  --radius-sm: 4px;      /* radius.small: buttons, chips */
+  --radius-md: 6px;      /* radius.medium: text boxes, navigation links */
+  --radius-lg: 8px;      /* radius.large: cards, messages, tables, panels */
+  --radius-pill: 999px;  /* radius.full */
+  --sidebar-w: 240px;
+  --rail-w: 56px;
+  --topbar-h: 48px;
+  --touch: 44px;
+
+  /* Colors as light-dark(light theme, dark theme): the page follows the device unless the person chose a theme. */
+  --bg: light-dark(#ffffff, #1f1f21);             /* elevation.surface */
+  --surface: light-dark(#f8f8f8, #18191a);        /* elevation.surface.sunken */
+  --surface-hover: light-dark(#f0f1f2, #242528);  /* elevation.surface.hovered */
+  --surface-pressed: light-dark(#dddee1, #2b2c2f);  /* elevation.surface.pressed */
+  --overlay: light-dark(#ffffff, #2b2c2f);        /* elevation.surface.overlay: a panel that opens over the page */
+  --text: light-dark(#292a2e, #cecfd2);           /* color.text */
+  --muted: light-dark(#505258, #a9abaf);          /* color.text.subtle */
+  --line: light-dark(#0b120e24, #e3e4f21f);       /* color.border */
+  --line-strong: light-dark(#7d818a, #7e8188);    /* color.border.bold */
+  /* Form-control borders: 3:1 or better against bg and surface, the fills a control sits on (WCAG 1.4.11). */
+  --control-line: light-dark(#8c8f97, #7e8188);   /* color.border.input */
+  --accent: light-dark(#1868db, #669df1);         /* color.link, color.background.brand.bold */
+  --accent-hover: light-dark(#1558bc, #8fb8f6);   /* color.background.brand.bold.hovered */
+  --accent-pressed: light-dark(#144794, #adcbfb); /* color.background.brand.bold.pressed */
+  --accent-soft: light-dark(#e9f2fe, #1c2b42);    /* color.background.selected */
+  --on-accent: light-dark(#ffffff, #1f1f21);      /* color.text.inverse */
+  --focus: light-dark(#4688ec, #8fb8f6);          /* color.border.focused */
+
+  /* Each status: color.text.<status>, color.background.<status>, color.border.<status>.subtle. */
+  --ok-text: light-dark(#4c6b1f, #b3df72);
+  --ok-bg: light-dark(#efffd6, #28311b);
+  --ok-line: light-dark(#b3df72, #4c6b1f);
+  --waiting-text: light-dark(#9e4c00, #fbc828);
+  --waiting-bg: light-dark(#fff5db, #3a2c1f);
+  --waiting-line: light-dark(#fbc828, #9e4c00);
+  --blocked-text: light-dark(#ae2e24, #fd9891);
+  --blocked-bg: light-dark(#ffeceb, #42221f);
+  --blocked-line: light-dark(#fd9891, #ae2e24);
+  /* A breach is the bold form: color.text.inverse on color.background.danger.bold. */
+  --breach-text: light-dark(#ffffff, #1f1f21);
+  --breach-bg: light-dark(#c9372c, #f87168);
+  --breach-line: light-dark(#c9372c, #f87168);
+
+  /* elevation.shadow.overlay: under a panel that opens over the page. */
+  --shadow-overlay: 0 8px 12px light-dark(#1e1f2126, #0104045c), 0 0 1px light-dark(#1e1f214f, #01040480), 0 0 0 1px light-dark(#00000000, #bdbdbd1f);
+}
+
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }

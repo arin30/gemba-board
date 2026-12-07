@@ -1,0 +1,7 @@
+.git
+.venv
+gemba-data
+**/node_modules
+**/dist
+**/__pycache__
+**/*.sqlite*

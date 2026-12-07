@@ -1,0 +1,34 @@
+#!/usr/bin/env python3
+"""Claude Code's status line (statusLine in ~/.claude/settings.json). On each update Claude Code hands it the
+plan's usage: rate_limits.five_hour and .seven_day, each with used_percentage (0-100) and resets_at (epoch s).
+It saves them in ~/.gemba/claude-usage.json and shows them under the prompt. In the agent container, installed as
+/usr/local/bin/gemba-statusline, the board reads the file with gemba-session usage. Usage counts per account, so the newest numbers from any
+session are the account's."""
+
+import json
+import os
+import sys
+import time
+from pathlib import Path
+
+USAGE_FILE = Path.home() / ".gemba" / "claude-usage.json"
+WINDOWS = (("five_hour", "5 h"), ("seven_day", "7 d"))
+
+
+def main():
+    try:
+        status = json.load(sys.stdin)
+    except ValueError:
+        return
+    limits = status.get("rate_limits") or {}
+    windows = {name: limits[name] for name, _ in WINDOWS if (limits.get(name) or {}).get("used_percentage") is not None}
+    if windows:
+        USAGE_FILE.parent.mkdir(exist_ok=True)
+        part = USAGE_FILE.with_name(f"{USAGE_FILE.name}.{os.getpid()}")   # one per process: sessions update at once
+        part.write_text(json.dumps({"at": time.time(), "session": status.get("session_id"), **windows}))
+        os.replace(part, USAGE_FILE)
+    print(" · ".join(f"{label} {windows[name]['used_percentage']:.0f}%" for name, label in WINDOWS if name in windows))
+
+
+if __name__ == "__main__":
+    main()

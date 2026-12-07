@@ -1,0 +1,140 @@
+/* The styles of the Help page. Help.tsx puts this text in a <style> element, because the build sorts the rules of
+   each stylesheet file and a sorted order breaks these rules. The first part is the frame that Help.tsx draws.
+   The second part is the help text of templates/help.html. The colors and the sizes are the design tokens of the
+   Atlassian packages, so the page follows the light theme and the dark theme. */
+
+/* ---- The frame ---- */
+
+/* The width of the page content sets the layout, not the width of the window: the menu of the board can be open
+   or closed beside it. */
+.help { container: help / inline-size; font: var(--ds-font-body-large); color: var(--ds-text); }
+.help a { color: var(--ds-link); }
+
+/* The search field and the topic list stay in view while the reader scrolls. A list that is longer than the
+   window scrolls by itself; the top bar of the board takes the 80px. */
+.help-side {
+  position: sticky; top: 0; z-index: 1; max-height: calc(100vh - 80px); overflow-y: auto;
+  margin: 0 calc(-1 * var(--ds-space-300)); padding: var(--ds-space-150) var(--ds-space-300);
+  background: var(--ds-surface); border-bottom: 1px solid var(--ds-border);
+}
+.help-bar { display: flex; gap: var(--ds-space-100); align-items: center; }
+.help-bar > :last-child { flex: 1; }
+.help-topics { display: none; margin-top: var(--ds-space-200); }
+.help-topics.open { display: block; }
+.help-topics div + div { margin-top: var(--ds-space-250); }
+.help-topics h2 { margin: 0 0 var(--ds-space-075); padding: 0 var(--ds-space-150); font: var(--ds-font-body-small); font-weight: var(--ds-font-weight-bold); color: var(--ds-text-subtlest); text-transform: uppercase; letter-spacing: 0.04em; }
+.help-topics :is(ul, li), .help-places :is(ul, li), .help-cards li { list-style: none; margin: 0; padding: 0; }
+.help-topics a { display: block; padding: var(--ds-space-100) var(--ds-space-150); border-radius: var(--ds-radius-medium); font: var(--ds-font-body); color: var(--ds-text-subtle); text-decoration: none; }
+.help-topics a:hover { background: var(--ds-background-neutral-subtle-hovered); }
+.help-topics a[aria-current] { background: var(--ds-background-selected); color: var(--ds-text-selected); font-weight: var(--ds-font-weight-medium); }
+
+.help-main { min-width: 0; padding-top: var(--ds-space-300); }
+.help-article { min-width: 0; }
+
+/* "On this page": a closed list above the article on a narrow page, a column that stays in view on a wide page. */
+.help-places { font: var(--ds-font-body); }
+.help-places a { display: block; padding: var(--ds-space-050) var(--ds-space-150); border-left: 2px solid var(--ds-border); color: var(--ds-text-subtle); text-decoration: none; }
+.help-places a:hover { border-left-color: var(--ds-border-selected); color: var(--ds-text); }
+.help-places h2, .help-places summary { margin: 0 0 var(--ds-space-100); font: var(--ds-font-body-small); font-weight: var(--ds-font-weight-bold); color: var(--ds-text-subtlest); text-transform: uppercase; letter-spacing: 0.04em; }
+.help-places summary { cursor: pointer; }
+details.help-places { margin-bottom: var(--ds-space-300); padding: var(--ds-space-150) var(--ds-space-200); border: 1px solid var(--ds-border); border-radius: var(--ds-radius-large); }
+details.help-places:not([open]) summary { margin: 0; }
+aside.help-places { display: none; }
+
+/* The topics as cards, on the first topic. */
+.help-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--ds-space-150); max-width: 64ch; margin: var(--ds-space-300) 0 0; padding: 0; }
+.help-cards a { display: block; height: 100%; box-sizing: border-box; padding: var(--ds-space-200); border: 1px solid var(--ds-border); border-radius: var(--ds-radius-large); color: var(--ds-text); font-weight: var(--ds-font-weight-medium); text-decoration: none; }
+.help-cards a:hover { border-color: var(--ds-border-selected); background: var(--ds-background-neutral-subtle-hovered); }
+.help-cards small { display: block; margin-bottom: var(--ds-space-050); font: var(--ds-font-body-small); color: var(--ds-text-subtlest); }
+
+/* The matches of a search. */
+.help-matches { margin: 0; padding: 0; list-style: none; max-width: 64ch; }
+.help-matches li { padding: var(--ds-space-200) 0; border-bottom: 1px solid var(--ds-border); }
+.help-matches a { font-weight: var(--ds-font-weight-medium); }
+.help-matches p { margin: var(--ds-space-050) 0; color: var(--ds-text-subtle); }
+.help-matches small { font: var(--ds-font-body-small); color: var(--ds-text-subtlest); }
+
+/* "Previous" and "Next" at the end of a topic. */
+.help-turn { display: flex; flex-wrap: wrap; gap: var(--ds-space-150); max-width: 64ch; margin-top: var(--ds-space-500); padding-top: var(--ds-space-300); border-top: 1px solid var(--ds-border); }
+.help-turn a { flex: 1 1 200px; padding: var(--ds-space-150) var(--ds-space-200); border: 1px solid var(--ds-border); border-radius: var(--ds-radius-large); font-weight: var(--ds-font-weight-medium); text-decoration: none; }
+.help-turn a:hover { border-color: var(--ds-border-selected); }
+.help-turn a[rel="next"] { text-align: right; }
+.help-turn small { display: block; font: var(--ds-font-body-small); color: var(--ds-text-subtlest); }
+
+@container help (min-width: 860px) {
+  .help-columns { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: var(--ds-space-500); align-items: start; }
+  .help-side { margin: 0; padding: var(--ds-space-300) 0; border-bottom: 0; }
+  .help-menu { display: none; }
+  .help-topics { display: block; }
+  .help-main { display: flex; gap: var(--ds-space-500); align-items: flex-start; }
+  .help-article { flex: 1; }
+  details.help-places { display: none; }
+  .help-text [id], .help-text > h2[id] { scroll-margin-top: var(--ds-space-300); }
+  aside.help-places { display: block; flex: 0 0 200px; position: sticky; top: 0; max-height: calc(100vh - 80px); box-sizing: border-box; overflow-y: auto; padding: var(--ds-space-300) 0; margin-top: calc(-1 * var(--ds-space-300)); }
+}
+
+/* ---- The help text ---- */
+
+/* A line of text is about 70 characters: "ch" is the width of the digit 0, which is wider than most letters.
+   The pictures and the grids of cards can be wider. */
+.help-text > * { max-width: 64ch; }
+.help-text > :is(.help-flow, .help-split, .help-diagram, .help-terms) { max-width: none; }
+/* On a narrow page a place must stop below the bar that stays in view, and the title of a topic also below the
+   closed list "On this page". */
+.help-text [id] { scroll-margin-top: 80px; }
+.help-text > h2[id] { scroll-margin-top: 160px; }
+.help-text h2 { margin: 0 0 var(--ds-space-200); font: var(--ds-font-heading-xlarge); }
+.help-text > h2 + p { color: var(--ds-text-subtle); }
+.help-text h3 { margin: var(--ds-space-500) 0 var(--ds-space-150); font: var(--ds-font-heading-medium); }
+.help-text h4 { margin: 0 0 var(--ds-space-100); font: var(--ds-font-heading-small); }
+.help-text p, .help-text ul, .help-text ol { margin: var(--ds-space-150) 0; }
+.help-text ul { padding-left: var(--ds-space-300); }
+.help-text li { margin: var(--ds-space-075) 0; }
+
+/* One form of the board: its title, what it is for, each field, what happens after, and who may use it. */
+.help-text section { margin-top: var(--ds-space-500); padding-top: var(--ds-space-400); border-top: 1px solid var(--ds-border); }
+.help-text section h3 { margin-top: 0; }
+.help-text section:target h3 { color: var(--ds-text-selected); }
+.help-text section:target { border-top: 2px solid var(--ds-border-selected); }
+.help-text dl { padding: 0; }
+.help-text section dl { margin: var(--ds-space-200) 0; border-top: 1px solid var(--ds-border); }
+.help-text section dt { margin: 0; padding-top: var(--ds-space-150); font-weight: var(--ds-font-weight-semibold); }
+.help-text section dd { margin: 0; padding: var(--ds-space-050) 0 var(--ds-space-150); border-bottom: 1px solid var(--ds-border); color: var(--ds-text-subtle); }
+.help-after { padding: var(--ds-space-150) var(--ds-space-200); background: var(--ds-background-information); border-radius: var(--ds-radius-medium); }
+.help-who { font: var(--ds-font-body-small); color: var(--ds-text-subtle); }
+
+/* "Words used on this page": one card for each word. */
+.help-terms { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--ds-space-150); margin: 0; }
+.help-terms > div { padding: var(--ds-space-200); border: 1px solid var(--ds-border); border-radius: var(--ds-radius-large); }
+.help-terms dt { font-weight: var(--ds-font-weight-semibold); }
+.help-terms dd { margin: var(--ds-space-050) 0 0; color: var(--ds-text-subtle); font: var(--ds-font-body); }
+
+/* The path of a work item: one card for each stage, side by side when there is room. */
+.help-flow { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--ds-space-150); padding: 0; font: var(--ds-font-body); }
+.help-flow li { margin: 0; padding: var(--ds-space-150); border: 1px solid var(--ds-border); border-radius: var(--ds-radius-large); }
+.help-flow li p { margin: var(--ds-space-100) 0 0; }
+.help-flow strong { display: block; margin: var(--ds-space-075) 0; }
+.help-step { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: var(--ds-background-brand-bold); color: var(--ds-text-inverse); font: var(--ds-font-body-small); font-weight: var(--ds-font-weight-semibold); }
+.help-exit { padding-top: var(--ds-space-100); border-top: 1px dashed var(--ds-border-bold); color: var(--ds-text-subtle); }
+/* Who does a stage. It is not a status chip of the board, so it has its own class. */
+.help-tag { display: inline-block; padding: 0 var(--ds-space-075); border-radius: var(--ds-radius-small); background: var(--ds-background-neutral); font: var(--ds-font-body-small); color: var(--ds-text-subtle); }
+.help-tag-ok { background: var(--ds-background-success); color: var(--ds-text-success); }
+
+/* The pictures. A picture that is wider than the page scrolls sideways in its own frame. */
+.help-split { display: flex; flex-wrap: wrap; gap: var(--ds-space-200); align-items: flex-start; }
+.help-split .help-diagram { flex: 1 1 560px; margin: 0; }
+.help-split .help-aside { flex: 1 1 260px; max-width: 64ch; box-sizing: border-box; }
+.help-aside { padding: var(--ds-space-200); border: 1px solid var(--ds-border); border-radius: var(--ds-radius-large); font: var(--ds-font-body); }
+.help-diagram { margin: var(--ds-space-200) 0; overflow-x: auto; border: 1px solid var(--ds-border); border-radius: var(--ds-radius-large); }
+.help-diagram svg { display: block; max-width: 100%; min-width: 560px; height: auto; }
+.help-diagram .dg-box, .help-diagram .dg-inner { fill: var(--ds-surface-sunken); stroke: var(--ds-border-bold); stroke-width: 1.5; }
+.help-diagram .dg-inner { fill: var(--ds-surface); }
+.help-diagram .dg-board { fill: var(--ds-background-selected); stroke: var(--ds-border-selected); stroke-width: 2; }
+.help-diagram .dg-you { fill: var(--ds-background-success); stroke: var(--ds-border-success); stroke-width: 1.5; }
+.help-diagram .dg-line { fill: none; stroke: var(--ds-text-subtlest); stroke-width: 1.75; }
+.help-diagram .dg-head { fill: var(--ds-text-subtlest); }
+.help-diagram text { fill: var(--ds-text); font-family: var(--ds-font-family-body); }
+.help-diagram .dg-title { font-size: 14px; font-weight: 600; }
+.help-diagram .dg-sub { font-size: 12px; fill: var(--ds-text-subtle); }
+.help-diagram .dg-label { font-size: 12px; fill: var(--ds-text-subtle); font-style: italic; }
+.help-diagram .dg-center { font-size: 20px; font-weight: 600; fill: var(--ds-text-selected); }

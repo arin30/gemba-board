@@ -1,0 +1,108 @@
+# Contributing to Gemba Board
+
+You can propose a feature, a fix or a change to this guide. A small fix can start with a pull request.
+A large change starts with an issue, so that the design is agreed before the work.
+
+## The first rule: code that a person can read
+
+Human readability and long-term maintainability come first.
+
+- Write code that a person can read from top to bottom and understand without its author.
+- Use the plain form, not the clever form. Add an abstraction only when it removes real repetition.
+- A test shows in its own body what it sets up, what it does and what it expects.
+- More code is not better code. Before you add a file, a function or a test, check that it is necessary.
+
+## Set up and test
+
+You need Python 3.11 or later, Node.js 20.19 or later, `git`, `openssl` and GnuPG (`gpg`, `gpgv`, `gpg-agent`).
+
+```sh
+(cd main-gemba/ui && npm ci --ignore-scripts && npm run build)
+python3 -m venv .venv
+.venv/bin/pip install -c constraints.txt -e ./main-gemba -r requirements-test.txt
+.venv/bin/python -m pytest -q -n auto main-gemba tests
+```
+
+The first line builds the React pages into `main-gemba/ui/dist`. Git does not hold that folder. The board package
+does not install without the built pages, and the board tests read them. Build the pages again after you change a
+file in `main-gemba/ui`. `npm run check` in that folder checks the types.
+
+`constraints.txt` holds the exact versions of the packages that the board runs with. `requirements-test.txt` holds
+the exact versions of the test tools. CI installs the same way.
+
+The tests make their own synthetic data (keys, ledgers, repositories) in temporary folders. Use only synthetic data
+in a test. Tests with real GnuPG run only when you set `GEMBA_NATIVE_GPG_TEST=1`. CI sets it.
+
+After you change a response model in `main-gemba/page_api.py`, make the page types again:
+
+```sh
+.venv/bin/python main-gemba/ui/make_types.py > main-gemba/ui/src/api.ts
+```
+
+## Complexity limits
+
+Each function in the production Python code has three limits. Test files are not measured at this time.
+
+| Rule | Limit | Tool |
+| --- | --- | --- |
+| Cyclomatic complexity | 10 or less | `lizard` |
+| Length | 60 lines or less | `lizard` |
+| Cognitive complexity | 15 or less | `complexipy` |
+
+The length is the number of lines of a function that are not blank and not only a comment.
+
+Run the checks before you push:
+
+```sh
+.venv/bin/ruff check .
+.venv/bin/python tools/quality/check.py
+```
+
+`ruff` finds errors only, such as a name that is not used. It does not change the format of the code.
+
+`tools/quality/baseline.txt` lists the old functions that are above a limit. The baseline only gets shorter.
+
+- Do not add a line to the baseline. Make the new function smaller.
+- When you repair an old function, remove its line from the baseline in the same change.
+- The check fails when a baseline line has no function above the limit.
+
+## A change that needs a decision record
+
+Write a decision record for a change that breaks something for users or that changes more than one part:
+an authorization rule, a database migration, the interface to a tool or to a repository host.
+Copy [docs/decisions/template.md](docs/decisions/template.md), fill it in, and merge it before or with the change.
+
+## Review
+
+1. A maintainer reads each new issue and pull request. The maintainer accepts it, asks for a decision record, or
+   closes it with the reason.
+2. A reviewer who is not the author reads the change.
+3. The `tests` workflow must pass on the exact commit. A later push needs a new review and a new test run.
+4. A maintainer merges the change.
+
+## Commits
+
+The author of a commit is a person. Do not add a `Co-Authored-By` line for an AI tool, and do not add a line that
+says a tool generated the text. You can use any tool to write a change, but you are responsible for it.
+
+## Conduct
+
+Be respectful and keep the discussion on the work. Harassment, personal attacks, discrimination and publishing a
+person's private information are not allowed. A maintainer can hide or remove a comment, or remove the access of a
+participant who breaks these rules, and records the reason. Report a conduct problem privately to a maintainer.
+
+## Security
+
+Report a security problem privately, as [SECURITY.md](SECURITY.md) describes.
+
+## Check before a push
+
+`tools/export_check.py` reads each file version and each commit message of the branches that you name. It finds
+keys, access tokens, private network addresses and home folders. Run it before you push a new branch:
+
+```sh
+python3 tools/export_check.py <branch>...
+```
+
+It lists each finding by rule and location and never prints the value. Remove a real key or token and replace it
+at its source. Do not accept one.

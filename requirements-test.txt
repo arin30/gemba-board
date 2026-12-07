@@ -1,0 +1,19 @@
+# The test tools and the packages they bring, pinned. Both suites install it:
+#   status line:  pip install -r requirements-test.txt
+#   V2:  pip install -c constraints.txt -e ./main-gemba -e ./local-client-gemba -e ./server-service-gemba -r requirements-test.txt
+pytest==9.2.0
+iniconfig==2.3.1
+packaging==26.3
+pluggy==1.7.0
+Pygments==2.21.0
+# pytest-xdist runs the V2 tests on all the runner's cores (2026-11-30).
+pytest-xdist==3.8.0
+execnet==2.1.2
+httpx2==2.16.0
+httpcore2==2.16.0
+truststore==0.10.5
+# The quality gates: ruff finds errors, tools/quality/check.py runs lizard and complexipy (2026-12-07).
+ruff==0.17.6
+lizard==1.26.1
+complexipy==9.0.0
+pathspec==1.1.1

@@ -1,0 +1,312 @@
+<style>
+{% include 'tokens.css' %}
+* { box-sizing:border-box; }
+/* Focus never lands under the sticky top bar. */
+html { scroll-padding-top:calc(var(--topbar-h) + var(--space-2)); }
+body { margin:0; background:var(--bg); color:var(--text); font:var(--text-md)/1.5 var(--font-sans); font-variant-numeric:tabular-nums; }
+a { color:var(--accent); text-underline-offset:2px; }
+a:hover { color:var(--accent-hover); }
+a:active { color:var(--accent-pressed); }
+:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+code, pre, kbd, samp { font-family:var(--font-mono); font-size:max(var(--text-xs), 0.92em); }
+.skip { position:absolute; left:var(--space-2); top:-200px; z-index:20; background:var(--bg); color:var(--accent); padding:var(--space-2) var(--space-3); border:1px solid var(--line-strong); border-radius:var(--radius-sm); }
+.skip:focus { top:var(--space-2); }
+main.login label { display:block; }
+main.login input { display:block; width:100%; }
+h1 { font-size:var(--text-xxl); font-weight:var(--heading-weight); line-height:28px; margin:0 0 var(--space-4); overflow-wrap:anywhere; }
+h2 { font-size:var(--text-xl); font-weight:var(--heading-weight); line-height:24px; margin:var(--space-6) 0 var(--space-2); }
+h3 { font-size:var(--text-lg); font-weight:var(--heading-weight); line-height:20px; margin:var(--space-4) 0 var(--space-2); }
+h4 { font-size:var(--text-md); font-weight:var(--heading-weight); line-height:20px; }
+p { margin:var(--space-2) 0 var(--space-4); }
+/* The links to a page's views or sections read as tabs: a line under the row, and the accent under the current view. */
+nav.local { display:flex; gap:var(--space-2); flex-wrap:wrap; margin:var(--space-4) 0 var(--space-6); box-shadow:inset 0 -2px 0 var(--line); }
+nav.local a { display:inline-flex; align-items:center; min-height:32px; padding:0 var(--space-2); color:var(--muted); font-weight:500; text-decoration:none; }
+nav.local a:hover { color:var(--text); box-shadow:inset 0 -2px 0 var(--line-strong); }
+nav.local a[aria-current=page] { color:var(--accent); box-shadow:inset 0 -2px 0 var(--accent); }
+.meta, small, figcaption { color:var(--muted); }
+.status { margin:0 0 var(--space-5); padding:var(--space-2) var(--space-3); border:1px solid var(--line); border-radius:var(--radius-lg); background:var(--surface); }
+.status > * + *::before { content:"·"; margin:0 var(--space-2); font-weight:normal; }
+.status:empty { display:none; }
+form { margin:0; }
+/* Label text sits above its box and boxes top-align in a row, so long forms read as columns (owner request 2026-11-07).
+   A field's name is small and bold; what the person types, and the label beside a checkbox, are body text. */
+label { display:inline-flex; flex-direction:column; align-items:flex-start; gap:var(--space-1); vertical-align:top; max-width:100%; margin:var(--space-1) var(--space-2) var(--space-2) 0; color:var(--muted); font-size:var(--text-xs); font-weight:var(--heading-weight); line-height:16px; }
+label > :is(input, select, textarea) { font-size:var(--text-md); font-weight:400; line-height:20px; }
+label:has(> input[type=checkbox]), label:has(> input[type=radio]) { flex-direction:row; align-items:center; color:var(--text); font-size:var(--text-md); font-weight:400; line-height:20px; }
+form > button { vertical-align:bottom; margin-bottom:var(--space-2); }
+input, select, button, textarea { font:inherit; padding:var(--space-1) var(--space-2); min-height:32px; max-width:100%; }
+input, select, textarea { border:1px solid var(--control-line); border-radius:var(--radius-md); background:var(--bg); color:var(--text); accent-color:var(--accent); }
+/* A plain button is quiet: a thin outline and gray text. The primary button carries the accent. */
+button { cursor:pointer; padding-inline:var(--space-3); border:1px solid var(--line); border-radius:var(--radius-sm); background:none; color:var(--muted); font-weight:500; }
+button:hover { background:var(--surface-hover); }
+button:active { background:var(--surface-pressed); }
+button.primary { background:var(--accent); border-color:var(--accent); color:var(--on-accent); }
+button.primary:hover { background:var(--accent-hover); border-color:var(--accent-hover); }
+button.primary:active { background:var(--accent-pressed); border-color:var(--accent-pressed); }
+button[disabled] { cursor:default; }
+textarea { width:520px; }
+table { width:100%; border-collapse:collapse; margin:var(--space-2) 0 var(--space-5); }
+th, td { text-align:left; padding:var(--space-2) var(--space-3); vertical-align:top; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
+/* Header words stay whole on a phone; data cells may still break a long hash. */
+th { overflow-wrap:break-word; }
+thead th { font-size:var(--text-xs); font-weight:var(--heading-weight); color:var(--muted); border-bottom:2px solid var(--line); }
+tbody th { font-weight:600; }
+pre { white-space:pre-wrap; overflow-wrap:anywhere; }
+code { overflow-wrap:anywhere; padding:0 var(--space-1); border-radius:var(--radius-sm); background:var(--surface-hover); }
+pre code { padding:0; background:none; }
+/* A message is a filled box in its status color; its words stay in the text color. */
+.empty { border-radius:var(--radius-lg); padding:var(--space-4); background:var(--surface); color:var(--muted); }
+.error { border-radius:var(--radius-lg); padding:var(--space-4); background:var(--blocked-bg); }
+.report { border-top:1px solid var(--line); padding:var(--space-2) 0; margin:var(--space-4) 0; }
+.chart { width:min(100%,760px); min-width:560px; height:auto; }
+/* Chart colours come from the tokens so charts follow light and dark mode: observed data in the accent,
+   Pareto share bars and reference lines in muted gray (dashed for limits and targets), text in the text colours. */
+.chart .grid { stroke:var(--line); }
+.chart .axis { stroke:var(--line-strong); }
+.chart .tick { fill:var(--muted); }
+.chart .ink { fill:var(--text); }
+.chart .halo { stroke:var(--bg); }
+.chart .ref, .chart .limit { stroke:var(--muted); }
+.chart .series { stroke:var(--accent); }
+.chart .mark { fill:var(--accent); }
+.chart .share { fill:var(--muted); }
+.chart .signal { fill:var(--waiting-text); }
+figure { margin:var(--space-4) 0; }
+.tablewrap { overflow-x:auto; border:1px solid var(--line); border-radius:var(--radius-lg); margin:var(--space-2) 0 var(--space-5); }
+.tablewrap table { margin:0; }
+.tablewrap tbody tr:last-child > * { border-bottom:0; }
+details { margin:var(--space-3) 0; }
+/* A section opens from its summary. The mark before it is a chevron that points down when the section is open. */
+summary { cursor:pointer; color:var(--accent); list-style:none; }
+summary::-webkit-details-marker { display:none; }
+summary::before { content:""; flex:none; display:inline-block; width:6px; height:6px; margin:0 var(--space-3) 0 var(--space-1); border:solid; border-width:0 2px 2px 0; vertical-align:middle; transform:translateY(-1px) rotate(-45deg); }
+details[open] > summary::before { transform:translateY(-2px) rotate(45deg); }
+:is(.mobile-menu, .help-bubble, .profile) > summary::before { content:none; }
+/* Shared patterns: status chips, work-ID chips, work orders and the work item page. */
+.chip { display:inline-flex; align-items:center; padding:0 var(--space-1); border:1px solid var(--line); border-radius:var(--radius-sm); background:var(--surface-hover); color:var(--text); font-size:var(--text-xs); font-weight:500; line-height:18px; white-space:nowrap; }
+.chip-ok { color:var(--ok-text); background:var(--ok-bg); border-color:var(--ok-line); }
+.chip-waiting { color:var(--waiting-text); background:var(--waiting-bg); border-color:var(--waiting-line); }
+.chip-blocked { color:var(--blocked-text); background:var(--blocked-bg); border-color:var(--blocked-line); }
+.chip-breach { color:var(--breach-text); background:var(--breach-bg); border-color:var(--breach-line); }
+.wid { display:inline-block; padding:0 var(--space-1); border:1px solid var(--line); border-radius:var(--radius-sm); background:var(--surface-hover); color:var(--text); font-family:var(--font-mono); font-size:var(--text-xs); line-height:18px; text-decoration:none; white-space:nowrap; }
+a.wid { color:var(--accent); }
+a.wid:hover { border-color:var(--accent); }
+.item-head { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-2); margin:0 0 var(--space-4); }
+/* Stages read as a progress tracker: a dot for each stage, in the accent color when the stage is reached.
+   Used for a request's delivery stages.
+   On a phone the stages are a list from top to bottom. */
+.stages { display:grid; gap:var(--space-2); margin:var(--space-4) 0; padding:0; list-style:none; }
+.stages li { position:relative; padding-left:var(--space-5); color:var(--muted); }
+.stages li::before { content:""; position:absolute; top:6px; left:0; z-index:1; width:8px; height:8px; border-radius:50%; background:var(--line-strong); }
+.stages li.passed { color:var(--text); }
+.stages li[aria-current] { color:var(--accent); font-weight:var(--heading-weight); }
+.stages li:is(.passed, [aria-current])::before { background:var(--accent); }
+/* Tablet and desktop: one column for each stage, the dot above its name, and a bar that joins the dots of the stages reached. */
+@media (min-width:768px) {
+  .stages { grid-auto-flow:column; grid-auto-columns:1fr; gap:0; }
+  .stages li { padding:var(--space-5) var(--space-4) 0 0; }
+  .stages li::before { top:0; }
+  .stages li:is(.passed, [aria-current]) + li:is(.passed, [aria-current])::after { content:""; position:absolute; top:0; right:100%; width:100%; height:8px; background:var(--accent); }
+}
+.facts { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:var(--space-3); margin:var(--space-4) 0; }
+.facts div { padding:var(--space-3); border:1px solid var(--line); border-radius:var(--radius-lg); }
+.facts dt { color:var(--muted); font-size:var(--text-xs); font-weight:600; }
+.facts dd { margin:var(--space-1) 0 0; }
+.work-order { margin:0 0 var(--space-3); padding:var(--space-3) var(--space-4); border:1px solid var(--line); border-radius:var(--radius-lg); }
+.work-order p { margin:0 0 var(--space-2); }
+.history summary, .work-order + details summary { color:var(--text); }
+/* Wrapped tables keep readable columns and scroll sideways inside the wrapper on narrow screens;
+   the first (key) column stays in view while the rest scrolls. */
+.tablewrap table { min-width:560px; }
+.tablewrap th, .tablewrap td { overflow-wrap:break-word; }
+.tablewrap tr > :first-child { position:sticky; left:0; z-index:1; background:var(--bg); }
+.tablewrap tbody tr:hover > * { background:var(--surface-hover); }
+
+/* App shell: the top bar across the page, the sidebar (rail) below it, and the phone menu drawer. */
+.sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+.app { display:grid; grid-template-columns:var(--sidebar-w) minmax(0,1fr); grid-template-rows:auto 1fr; min-height:100vh; }
+.rail { position:sticky; top:var(--topbar-h); height:calc(100vh - var(--topbar-h)); overflow-y:auto; display:flex; flex-direction:column; gap:var(--space-4); background:var(--bg); border-right:1px solid var(--line); padding:var(--space-4) var(--space-2); }
+.rail .project, .drawer .project { margin:0; padding:0 var(--space-3); }
+.project label { display:block; margin:0 0 var(--space-1); font-size:var(--text-xs); color:var(--muted); }
+.project select { display:block; width:100%; margin-top:var(--space-1); color:var(--text); }
+.project button { margin-top:var(--space-1); }
+.drawer .account { margin-top:auto; padding:var(--space-3) var(--space-3) 0; border-top:1px solid var(--line); }
+.account .who { display:flex; flex-direction:column; margin:0 0 var(--space-2); }
+.rail nav section, .mobile-menu nav section { margin:0 0 var(--space-4); }
+.rail h2, .mobile-menu h2 { margin:0 0 var(--space-1); padding:0 var(--space-3); font-size:var(--text-xs); line-height:16px; color:var(--muted); }
+.rail nav a, .mobile-menu nav a { display:flex; align-items:center; gap:var(--space-2); padding:var(--space-1) var(--space-3); min-height:32px; color:var(--muted); font-weight:500; text-decoration:none; border-radius:var(--radius-md); }
+.rail nav a:hover, .mobile-menu nav a:hover { background:var(--surface-hover); }
+.rail nav a:active, .mobile-menu nav a:active { background:var(--surface-pressed); }
+.rail nav a[aria-current=page], .mobile-menu nav a[aria-current=page] { background:var(--accent-soft); color:var(--accent); }
+.icon { flex:none; fill:currentColor; }
+.count { margin-left:auto; min-width:24px; padding:0 var(--space-1); border-radius:var(--radius-pill); background:var(--surface-pressed); color:var(--text); font-size:var(--text-xs); line-height:16px; text-align:center; }
+/* The top bar: the board's name at the start, search in the middle, then status, help and the account. */
+.topbar { grid-column:1 / -1; position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:var(--space-2); min-height:var(--topbar-h); padding:var(--space-2) var(--space-3); background:var(--bg); border-bottom:1px solid var(--line); }
+.topbar-start, .topbar-end { flex:1 1 0; display:flex; align-items:center; gap:var(--space-2); }
+.topbar-end { justify-content:flex-end; }
+.brand { margin:0; padding:0 var(--space-1); font-weight:var(--heading-weight); white-space:nowrap; }
+.topbar > .search { position:relative; flex:0 1 780px; min-width:0; }
+.topbar > .search input { width:100%; padding-left:32px; }
+.topbar > .search .icon { position:absolute; left:var(--space-2); top:calc(50% - 8px); color:var(--muted); pointer-events:none; }
+/* Top bar controls are quiet: no border, and a fill only under the pointer or while their menu is open. */
+.actions-badge, .rail-toggle, :is(.help-bubble, .profile) > summary { display:inline-flex; align-items:center; justify-content:center; gap:var(--space-1); min-width:32px; min-height:32px; padding:0 var(--space-2); border:0; border-radius:var(--radius-md); background:none; color:var(--muted); font-weight:500; text-decoration:none; white-space:nowrap; cursor:pointer; }
+:is(.actions-badge, .rail-toggle, :is(.help-bubble, .profile) > summary):hover { background:var(--surface-hover); }
+:is(.help-bubble, .profile)[open] > summary { background:var(--accent-soft); color:var(--accent); }
+.actions-badge .count { background:var(--accent); color:var(--on-accent); }
+.help-bubble, .profile { margin:0; }
+.profile > summary { padding:0 var(--space-1); }
+.avatar { display:inline-flex; align-items:center; justify-content:center; width:24px; height:24px; border-radius:50%; background:var(--accent); color:var(--on-accent); font-size:var(--text-xs); font-weight:var(--heading-weight); }
+/* The help and account menus open below the bar, at its end. Open, they are above a record shown in the side panel. */
+.help-panel, .profile-panel { position:absolute; top:100%; right:var(--space-3); max-height:calc(100vh - var(--topbar-h) - var(--space-10)); overflow-y:auto; padding:var(--space-4); background:var(--overlay); border-radius:var(--radius-lg); box-shadow:var(--shadow-overlay); }
+.help-panel { width:min(26rem, calc(100vw - 2 * var(--space-6))); }
+.profile-panel { min-width:240px; }
+.topbar:has(:is(.help-bubble, .profile)[open]) { z-index:13; }
+/* The page header: the breadcrumbs sit above the page's title. */
+.crumbs { margin:0 0 var(--space-2); }
+.crumbs ol { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-2); margin:0; padding:0; list-style:none; color:var(--muted); }
+.crumbs a { color:inherit; text-decoration:none; }
+.crumbs a:hover { color:var(--text); text-decoration:underline; }
+.crumbs li + li::before { content:"/"; margin-right:var(--space-2); color:var(--line-strong); }
+.back { display:none; }
+.pill { display:inline-flex; align-items:center; gap:var(--space-1); margin:0; padding:0 var(--space-2); border-radius:var(--radius-sm); border:1px solid; font-size:var(--text-xs); font-weight:500; line-height:18px; white-space:nowrap; }
+.pill .dot { width:8px; height:8px; border-radius:50%; background:currentColor; }
+.pill-ok { color:var(--ok-text); background:var(--ok-bg); border-color:var(--ok-line); }
+.pill-waiting { color:var(--waiting-text); background:var(--waiting-bg); border-color:var(--waiting-line); }
+.mobile-menu { display:none; }
+/* Long IDs wrap and wide tables and charts scroll in their own box, so the page never widens past the
+   screen and the phone menu stays in view. Clip, not auto: a scroll container here would hold the
+   save receipt's sticky position inside main instead of the window (gate finding AF-154). */
+main { width:100%; max-width:1340px; margin:0 auto; padding:var(--space-6) clamp(16px,3vw,40px) var(--space-10); min-width:0; overflow-wrap:break-word; overflow-x:clip; }
+main.login { max-width:480px; margin:6vh auto; }
+
+/* Tablet: icon rail that opens over the page on hover or keyboard focus. Opening it only widens it:
+   the headings and the project keep their place while hidden, one line high, and the links
+   keep the open sidebar's height, so the link under the pointer stays under it (gate finding AF-134). */
+@media (min-width:768px) and (max-width:1279px) {
+  .app { grid-template-columns:var(--rail-w) minmax(0,1fr); }
+  .rail { z-index:10; width:var(--rail-w); overflow-x:hidden; padding-inline:var(--space-1); }
+  .rail :is(h2, .project) { white-space:nowrap; }
+  .rail:not(:hover):not(:focus-within) :is(h2, .project) { opacity:0; }
+  .rail:not(:hover):not(:focus-within) .label { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  /* The count sits in the link's top-right corner, clear of the icon. */
+  .rail nav a { position:relative; }
+  .rail:not(:hover):not(:focus-within) .count { position:absolute; top:0; right:0; min-width:0; padding:0 var(--space-1); line-height:14px; }
+  .rail:not(:hover):not(:focus-within) nav a { justify-content:center; padding-inline:var(--space-2); }
+  .rail:hover, .rail:focus-within { width:var(--sidebar-w); padding-inline:var(--space-2); }
+}
+
+/* Tablet and desktop: a record opened from a page shows in this panel beside it (board.js).
+   It starts below the top bar, which is one row at these widths, so the admissions pill stays in view. */
+
+/* Desktop: the sidebar collapses to the same icon rail when the user chooses (board.js adds the toggle at the
+   start of the top bar and keeps the choice in a cookie). These rules repeat the tablet ones above; keep them in step. */
+.rail-toggle { display:none; }
+@media (min-width:1280px) {
+  .rail-toggle { display:inline-flex; }
+  .rail-collapsed .rail-toggle .icon { transform:scaleX(-1); }
+  .app.rail-collapsed { grid-template-columns:var(--rail-w) minmax(0,1fr); }
+  .rail-collapsed .rail { z-index:10; width:var(--rail-w); overflow-x:hidden; padding-inline:var(--space-1); }
+  .rail-collapsed .rail :is(h2, .project) { white-space:nowrap; }
+  .rail-collapsed .rail:not(:hover):not(:focus-within) :is(h2, .project) { opacity:0; }
+  .rail-collapsed .rail:not(:hover):not(:focus-within) .label { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  .rail-collapsed .rail nav a { position:relative; }
+  .rail-collapsed .rail:not(:hover):not(:focus-within) .count { position:absolute; top:0; right:0; min-width:0; padding:0 var(--space-1); line-height:14px; }
+  .rail-collapsed .rail:not(:hover):not(:focus-within) nav a { justify-content:center; padding-inline:var(--space-2); }
+  .rail-collapsed .rail:hover, .rail-collapsed .rail:focus-within { width:var(--sidebar-w); padding-inline:var(--space-2); }
+}
+
+/* Phone: a sticky top bar with a menu button; the button opens the full navigation drawer. */
+@media (max-width:767px) {
+  .app { display:block; }
+  /* On a phone each field takes the full width, so text boxes match the multi-line ones. */
+  label { display:flex; }
+  label > input:not([type=checkbox]):not([type=radio]), label > select, label > textarea { width:100%; }
+  .rail { display:none; }
+  /* One row that stays at the top: the menu button, My actions, the help button and the status pill. The page's
+     heading names the page; search and the rest of the navigation are in the drawer. On a narrow phone the pill
+     wraps to a second row rather than widening the page. */
+  .topbar { padding:var(--space-1) var(--space-3); }
+  .topbar > .search, .brand, .profile, .crumbs { display:none; }
+  .topbar-start { flex:none; }
+  .topbar-end { flex-wrap:wrap; }
+  .topbar .pill { order:1; }
+  .back { display:block; margin:0 0 var(--space-2); }
+  html { scroll-padding:calc(var(--topbar-h) + var(--space-2)) 0 var(--space-2); }
+  .mobile-menu { display:block; margin:0; flex:none; }
+  .mobile-menu summary { display:flex; align-items:center; justify-content:center; min-width:var(--touch); min-height:var(--touch); color:var(--text); }
+  .mobile-menu[open] summary { color:var(--accent); }
+  .drawer { position:fixed; z-index:14; inset:var(--topbar-h) 0 0 0; overflow-y:auto; display:flex; flex-direction:column; gap:var(--space-4); padding:var(--space-4) var(--space-3); background:var(--bg); border-top:1px solid var(--line); }
+  .drawer .search input { width:100%; }
+  /* While the drawer is open the page behind it is hidden, so Tab cannot move focus out of sight. */
+  body:has(.mobile-menu[open]) main { visibility:hidden; }
+  /* Tables that board.js labelled (each cell carries its column name) read as one card per row. */
+  .tablewrap:has(table.cards) { overflow:visible; border:0; }
+  table.cards, table.cards > *, table.cards tr, table.cards th, table.cards td { display:block; min-width:0; }
+  table.cards tr:not(:has(> td)) { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+  table.cards tr { margin:0 0 var(--space-3); padding:var(--space-2) var(--space-3); border:1px solid var(--line); border-radius:var(--radius-lg); }
+  table.cards tr > *, .tablewrap table.cards tr > * { position:static; padding:var(--space-1) 0; border:0; background:none; }
+  table.cards [data-label]::before { content:attr(data-label); display:block; color:var(--muted); font-size:var(--text-xs); font-weight:600; }
+  main { padding:var(--space-4) var(--space-3) var(--space-10); }
+  figure { margin:var(--space-3) 0; }
+}
+
+/* The receipt after a save mirrors .error in the ok color. */
+.saved { border-radius:var(--radius-lg); padding:var(--space-3) var(--space-4); background:var(--ok-bg); }
+/* Touch screens (and every phone-width screen): targets are at least 44 px high.
+   Links inside running text are exempt (WCAG 2.5.8). */
+@media (max-width:767px), (pointer:coarse) {
+  input:not([type=checkbox]):not([type=radio]), select, button, .rail nav a, .mobile-menu nav a, .skip { min-height:var(--touch); }
+  /* A checkbox or radio is tapped through its label, so the label is the target. */
+  label:has(> input[type=checkbox]), label:has(> input[type=radio]) { min-height:var(--touch); }
+  summary { min-height:var(--touch); padding-block:var(--space-3); }
+  /* .more marks a paragraph that is only a link to somewhere else, such as "Search the preserved history".
+     A link in a list inside a nav, such as the Help topics, stands alone too. */
+  .crumbs a, .back a, .more a, .account a, nav.local a, nav li > a, td a, th a, form > a, .wid { display:inline-flex; align-items:center; min-height:var(--touch); }
+}
+/* A phone shows each chart's one-line takeaway; the full chart opens when its figure is the URL target. */
+.phone-chart-link { display:none; }
+@media (max-width:767px) {
+  figure:not(:target) > .chart-box { display:none; }
+  figure:not(:target) .phone-chart-link { display:inline-flex; align-items:center; min-height:var(--touch); }
+}
+/* Personal settings: Compact density tightens table rows. */
+:root[data-density=compact] th, :root[data-density=compact] td { padding:var(--space-1) var(--space-2); }
+.account p { margin:0 0 var(--space-2); }
+/* A refusal and a save carry a round status mark at the start of the box. */
+.error, .saved { position:relative; padding-left:48px; }
+:is(.error, .saved)::before { content:"!"; position:absolute; left:var(--space-4); top:var(--space-4); width:20px; border-radius:50%; background:var(--blocked-text); color:var(--blocked-bg); font-size:var(--text-xs); font-weight:var(--heading-weight); line-height:20px; text-align:center; }
+.saved::before { content:"\2713"; top:var(--space-3); background:var(--ok-text); color:var(--ok-bg); }
+/* A form being sent: board.js marks its button until the board answers (F-27). */
+button[aria-disabled="true"] { cursor:progress; }
+/* Touch screens: a work item's link in its facts or kind line is a 44 px target too (U-46). */
+@media (max-width:767px), (pointer:coarse) {
+  .facts dd > a, .item-head .meta a { display:inline-flex; align-items:center; min-height:var(--touch); }
+}
+/* records packet */
+/* A save's receipt and its undo button stay in view below the top bar, because the save may return to a section
+   further down (AF-008, AF-154). board.js fits the scroll padding to the receipt's height; 5rem is the fallback. */
+main > .receipt { position:sticky; top:var(--topbar-h); z-index:4; background:var(--bg); }
+html:has(main > .receipt) { scroll-padding-top:calc(var(--topbar-h) + 5rem); }
+@media (max-width:767px) {
+  main > .receipt { top:0; }
+  html:has(main > .receipt) { scroll-padding-top:5rem; }
+}
+/* settings packet */
+/* Closed admissions are neither good news nor a held pause: a plain outline (U-33). */
+.pill-closed { color:var(--text); background:var(--surface-hover); border-color:var(--line); }
+/* asks-b packet */
+/* A reply keeps the line breaks it was typed with (U-96). */
+.replies .reply { margin:0; white-space:pre-wrap; overflow-wrap:anywhere; }
+/* The help bubble's panel (U-93). */
+.help-panel label { display:flex; flex-direction:column; }
+.help-panel input { width:100%; }
+.help-found ol { padding-left:var(--space-5); }
+.help-found li { margin:0 0 var(--space-2); }
+@media (max-width:767px) {
+  /* On a phone the bubble's panel opens over the page below the bar, as the menu drawer does. */
+  .help-bubble > summary { min-width:var(--touch); min-height:var(--touch); }
+  .help-panel { position:fixed; z-index:14; top:var(--topbar-h); left:0; right:0; width:auto; max-height:calc(100vh - var(--topbar-h)); border-radius:0; }
+  /* Each answer's title is a full-width touch target on its own line, its summary below it. */
+  .help-panel a { display:flex; align-items:center; min-height:var(--touch); }
+}
+</style>

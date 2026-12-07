@@ -1,0 +1,23 @@
+# The V2 board's dependencies at the exact versions production runs (pip freeze in the live installation).
+# Every install of the V2 packages uses it: CI and CONTRIBUTING.md with -c.
+# To change a version: change it here, put the same wheel in the release bundle, and deploy.
+# The test tools are pinned in requirements-test.txt. V1's packages are pinned in requirements.txt.
+annotated-doc==0.0.5
+annotated-types==0.8.0
+anyio==4.16.0
+casbin==1.43.0
+click==8.5.0
+fastapi==0.162.0
+h11==0.16.0
+idna==3.20
+Jinja2==3.1.6
+MarkupSafe==3.0.4
+opentelemetry-api==1.45.2
+pydantic==2.14.3
+pydantic_core==2.50.4
+python-multipart==0.0.33
+simpleeval==1.0.8
+starlette==1.10.0
+typing-inspection==0.4.5
+typing_extensions==4.16.0
+uvicorn==0.54.0

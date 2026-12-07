@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en"{% if personal %} data-theme="{{personal.theme}}" data-density="{{personal.density}}"{% endif %}>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{title}} · Gemba Factory</title>
+{% include 'console_style.html' %}{% if user %}<script src="/board.js" defer></script>{% endif %}</head>
+<body><a class="skip" href="#content">Skip to content</a>
+{% if user %}
+{% from 'navigation.html' import icon, menu, project_switch, account with context %}
+{% set section='Work' %}
+<div class="app{% if rail_collapsed %} rail-collapsed{% endif %}">
+  {# The top bar spans the page: the board's name, then search, then status, help and the account. #}
+  <header class="topbar">
+    <div class="topbar-start">
+      {# Phone only: the menu button opens the full navigation, with search, over the page. #}
+      <details class="mobile-menu"><summary>{{icon('menu')}}<span class="sr">Menu</span></summary><div class="drawer"><form class="search" role="search" method="get" action="/search"><input type="search" name="q" maxlength="160" placeholder="Search work" aria-label="Search work"></form>{{project_switch()}}{{menu()}}{{account()}}</div></details>
+      <p class="brand">Gemba Factory</p>
+    </div>
+    <form class="search" role="search" method="get" action="/search"><label class="sr" for="search">Search work</label>{{icon('search')}}<input id="search" type="search" name="q" maxlength="160" placeholder="Search work"></form>
+    <div class="topbar-end">
+      {% if counts.actions %}<a class="actions-badge" href="/?view=actions">My actions <span class="count">{{counts.actions}}</span></a>{% endif %}
+      <p class="pill {{ 'pill-ok' if autopilot_on else 'pill-closed' }}"><span class="dot" aria-hidden="true"></span>Autopilot {{ 'on' if autopilot_on else 'off' }}</p>
+      {% include 'help_bubble.html' %}
+      {# Tablet and desktop: the account menu. On a phone the account is in the menu drawer. #}
+      <details class="profile" name="topbar-menu"><summary title="Account"><span class="avatar" aria-hidden="true">{{user[0]|upper}}</span><span class="sr">Account</span></summary><div class="profile-panel">{{account()}}</div></details>
+    </div>
+  </header>
+  <aside class="rail">
+    {{project_switch()}}
+    {{menu()}}
+  </aside>
+{% endif %}
+<main id="content"{% if not user %} class="login"{% endif %}>
+{# The page header: where the page is, above its title. #}
+{% if user %}<nav class="crumbs" aria-label="Breadcrumb">
+  <ol><li><a href="/">{{section}}</a></li><li>{{project}}</li></ol>
+</nav>{% endif %}
+<h1>{{title}}</h1>
+{%- if error %}<p role="alert">{{error}}</p>{% endif %}
+{%- if saved_message or setting_undo -%}
+<div class="receipt">
+{%- if saved_message %}<p role="status" class="saved">Saved: {{saved_message}}</p>{% endif %}
+{# Undo (F-27) sends the values recorded before this person's setting change back through the same form, so its role check and validation apply again (web.py setting_undo). #}
+{% if setting_undo -%}
+  <form method="post" action="{{setting_undo.route}}"><input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="key" value="{{key}}-undo">
+    {%- for name, value in setting_undo.fields.items() %}<input type="hidden" name="{{name}}" value="{{value}}">{% endfor -%}
+    <button>Undo · back to {{setting_undo.before}}</button></form>
+{%- endif -%}
+</div>
+{%- endif %}
+{% if page=='login' %}<form action="{{origin}}/login" method="post"><label>Account <input name="name" autocomplete="username" required></label><label>Password <input name="password" type="password" autocomplete="current-password" required></label><button class="primary">Sign in</button></form>
+<p><button type="button" data-passkey="sign-in">Sign in with a passkey</button> <span id="passkey-note" role="status"></span></p>
+<script src="/login/passkey.js" defer></script>
+{% elif page=='setup' %}<p>This board has no account. Make the first account. It is the owner of the project {{project_name}}.</p>
+<form action="/setup" method="post">
+<label>Set-up code <input name="code" autocomplete="off" required></label>
+<p class="hint">The start command of the board prints this code.</p>
+<label>Account name <input name="name" autocomplete="username" value="{{fields.name}}" required></label>
+<label>Password, 12 characters or more <input name="password" type="password" autocomplete="new-password" minlength="12" required></label>
+<label>Repository on GitHub <input name="repository" placeholder="owner/name" value="{{fields.repository}}" required></label>
+<label>Work branch <input name="branch" value="{{fields.branch or 'main'}}" required></label>
+<p class="hint">The agents make each pull request to this branch.</p>
+<button class="primary">Make the account</button></form>
+{% elif page=='error' %}<p class="error">{{message}}</p>
+<p class="more">{% if user %}<a href="{{back}}">Return to the previous page</a>{% if back!='/' %} · <a href="/">Open the factory floor</a>{% endif %}{% else %}<a href="/login">Sign in</a>{% endif %}</p>
+{% endif %}</main>{% if user %}</div>{% endif %}</body></html>

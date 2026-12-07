@@ -1,0 +1,81 @@
+# Quick start on one computer
+
+This guide starts the board on one computer and connects one GitHub repository. The agents run on the same computer.
+
+## 1. What you need
+
+- Python 3.11 or later, Node.js 20.19 or later, `git`, `tmux` and `bash` 4 or later. macOS has an older `bash`: install a new one, for example with Homebrew.
+- The GitHub command line program `gh`, signed in to an account that can push to your repository.
+- One agent tool or more, signed in: Claude Code (`claude`), Codex (`codex`), Antigravity (`agy`) or OpenCode (`opencode`).
+
+With Docker you need only Docker for the board. The Docker image does not contain the agent tools, so add a
+[node](nodes.md) that has them.
+
+## 2. Start the board
+
+```sh
+git clone https://github.com/itigges22/gemba-board
+cd gemba-board
+(cd main-gemba/ui && npm ci --ignore-scripts && npm run build)
+python3 -m venv .venv
+.venv/bin/pip install -c constraints.txt ./main-gemba
+.venv/bin/gemba serve
+```
+
+With Docker, run `docker compose up` in the folder of the repository.
+
+The command prints the address of the board and a set-up code.
+
+## 3. Make the first account
+
+1. Open http://localhost:8080 . A new board shows the set-up page.
+2. Type the set-up code, a name for your account and a password of 12 characters or more.
+3. Type your repository as GitHub names it, for example `octocat/hello-world`, and the branch that receives the work.
+4. Sign in with the new account. This account is the owner of the project.
+
+## 4. Register the report plugin in each tool
+
+An agent reports its work to the board through a small plugin. Register it one time for each tool that you use:
+
+```sh
+main-gemba/agent_host/gemba-session install-plugin claude
+```
+
+Use `codex`, `agy` or `opencode` in place of `claude` for the other tools. The Departments page shows each tool
+that the board found, its version and its state.
+
+## 5. Give the factory work
+
+1. On the Factory floor, add a work item. Write what you want and how you know that it is done.
+2. On the Departments page, turn the autopilot on.
+3. The board starts a session that plans the item. Then sessions build it, review it and merge the pull request.
+4. The Agents page shows each session, each background agent and each scheduled job.
+5. My actions shows each question that needs you. You get nothing there when the agents can decide.
+
+## 6. Options of `gemba serve`
+
+| Option | Default | Use |
+| --- | --- | --- |
+| `--data` | `gemba-data` | The folder for all data of the board. Make a copy of this folder as your backup. |
+| `--port` | `8080` | The port that the board listens on. |
+| `--host` | this computer only | The address that the board listens on. |
+| `--origin` | `http://localhost:<port>` | The address that people open. It must start with `https://` when other computers reach the board. |
+| `--project` | `main` | The name of the first project. |
+
+To open the board to other computers, put an HTTPS proxy before it and give its address with `--origin`.
+
+Protect the data folder and each backup of it. The folder holds the password hashes of the accounts, the SSH key
+of the board and the ntfy tokens of the phones. The tokens are not encrypted. Only the user of the board must be
+able to read the folder.
+
+## 7. Phone notices (optional)
+
+The board can send a short ping to your phone through [ntfy](https://ntfy.sh) when you have an action. The ping
+holds no text of the item. Set your phone in Settings, in the part "Phones".
+
+## Next steps
+
+- [Run the agents on a second machine](nodes.md)
+- [Accounts and roles](roles.md)
+- [Add an agent tool](../main-gemba/agent_host/harnesses/README.md)
+- [How the factory works](autopilot-factory.md)

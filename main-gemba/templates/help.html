@@ -1,0 +1,643 @@
+<!-- The help text of the board. This file is plain HTML, not a template: help_search.py reads it, the board sends
+     it at /api/help, and ui/src/Help.tsx draws the frame (topic list, search, "On this page") around it.
+     A topic starts at each <h2 id>. help_search.py puts the topics into the groups of the topic list.
+     A topic about forms has one <section id data-forms> for each form. The form's own "Help" link points to the id,
+     and data-forms names the form action(s) it explains, with each template expression written as *.
+     test_help_page.py compares the two. Do not put a template expression or user data in this file. -->
+<h2 id="help-start">Start here</h2>
+<p>Help explains how the factory works, and every form on the board: what it is for, what to type in each field, what happens after you press the button, and who may use it. Each form on the board has a Help link that opens its section here.</p>
+
+<h2 id="help-overview">How the factory works</h2>
+<p>Agents do most of the work. You give the direction, answer their questions and approve their improvement proposals. The three pictures below show the path of one work item, the autopilot's loop, and the parts of the system.</p>
+
+<h3 id="help-path">The path of a work item</h3>
+<ol class="help-flow">
+<li><span class="help-step">1</span><strong>It arrives</strong> <span class="help-tag">You</span>
+<p>You ask for it in <a href="#help-factory-talk">Talk to the factory</a>, you <a href="#help-capture-work">add it</a>, or you <a href="#help-add-upstream">add a link from GitHub</a>. It goes into New requests.</p></li>
+<li><span class="help-step">2</span><strong>Plan</strong> <span class="help-tag">Agent</span>
+<p>An agent run makes the plan. It looks into the item and changes nothing. The autopilot applies the plan: Ready, On hold, Later, Decline or Duplicate.</p>
+<p class="help-exit">A product question waits for you in New requests.</p></li>
+<li><span class="help-step">3</span><strong>Build</strong> <span class="help-tag">Agent</span>
+<p>An agent run for the build does the work, runs the tests and commits on its own branch, gf-&lt;number&gt;.</p></li>
+<li><span class="help-step">4</span><strong>Review</strong> <span class="help-tag">Agent, another tool</span>
+<p>An agent run with another tool checks the branch against the acceptance criteria and runs the tests.</p>
+<p class="help-exit">Changes asked: the build carries on. After three rounds, the item waits for you.</p></li>
+<li><span class="help-step">5</span><strong>Pull request</strong> <span class="help-tag help-tag-ok">Done</span>
+<p>The board pushes the branch and opens a pull request against dev. The item is Done.</p></li>
+</ol>
+
+<h3 id="help-loop">The autopilot's loop</h3>
+<div class="help-split">
+<figure class="help-diagram">
+<svg width="620" viewBox="0 0 620 420" role="img" aria-labelledby="loop-title loop-desc">
+<title id="loop-title">The autopilot's loop</title>
+<desc id="loop-desc">Every minute the autopilot reads the plan usage, orders the queue, starts agent runs and watches them, then starts again.</desc>
+<defs><marker id="arrow-loop" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="dg-head"/></marker></defs>
+<path class="dg-line" d="M415 52 Q510 52 510 160" marker-end="url(#arrow-loop)"/>
+<path class="dg-line" d="M510 262 Q510 368 415 368" marker-end="url(#arrow-loop)"/>
+<path class="dg-line" d="M205 368 Q110 368 110 262" marker-end="url(#arrow-loop)"/>
+<path class="dg-line" d="M110 160 Q110 52 205 52" marker-end="url(#arrow-loop)"/>
+<text class="dg-center" x="310" y="204" text-anchor="middle">Every</text>
+<text class="dg-center" x="310" y="228" text-anchor="middle">minute</text>
+<rect class="dg-box" x="205" y="12" width="210" height="80" rx="6"/>
+<text class="dg-title" x="310" y="38" text-anchor="middle">1. Read the plan usage</text>
+<text class="dg-sub" x="310" y="58" text-anchor="middle">of each tool on the</text>
+<text class="dg-sub" x="310" y="75" text-anchor="middle">agent container</text>
+<rect class="dg-box" x="405" y="166" width="210" height="90" rx="6"/>
+<text class="dg-title" x="510" y="192" text-anchor="middle">2. Order the queue</text>
+<text class="dg-sub" x="510" y="212" text-anchor="middle">reviews, then builds,</text>
+<text class="dg-sub" x="510" y="229" text-anchor="middle">then plans, each by</text>
+<text class="dg-sub" x="510" y="246" text-anchor="middle">its Roadmap start day</text>
+<rect class="dg-box" x="205" y="318" width="210" height="96" rx="6"/>
+<text class="dg-title" x="310" y="344" text-anchor="middle">3. Start agent runs</text>
+<text class="dg-sub" x="310" y="364" text-anchor="middle">up to Agents at one time,</text>
+<text class="dg-sub" x="310" y="381" text-anchor="middle">within the WIP limits, only</text>
+<text class="dg-sub" x="310" y="398" text-anchor="middle">tools under the ceiling</text>
+<rect class="dg-box" x="5" y="166" width="210" height="90" rx="6"/>
+<text class="dg-title" x="110" y="192" text-anchor="middle">4. Watch the agent runs</text>
+<text class="dg-sub" x="110" y="212" text-anchor="middle">nudge a quiet one, restart</text>
+<text class="dg-sub" x="110" y="229" text-anchor="middle">one that ended, hand one</text>
+<text class="dg-sub" x="110" y="246" text-anchor="middle">over at the ceiling</text>
+</svg>
+</figure>
+<div class="help-aside">
+<h4>When the autopilot asks you</h4>
+<p>You get an action on My actions, and one ping, only for:</p>
+<ul><li>a product question or a blocker that the agent sends a second time, after the board sent the first one back to it;</li><li>a plan that the autopilot may not apply;</li><li>a third round of review changes;</li><li>an approved branch that it could not publish for 30 minutes.</li></ul>
+<p>An agent that stops before it finishes is not on this list. The board reminds it or restarts it one time. If the agent ends again, another tool that works takes its task at once when one is free. Otherwise the board starts it again each 30 minutes, with another tool when one is free. A tool that does not work is the last choice for new work for one day, and the board tells you with one alert.</p>
+<p>When one tool cannot start an agent, the board uses the next tool. When no tool can start an agent, the autopilot stays on and tries again each minute. You get one note, and it closes by itself when an agent starts.</p>
+<p>Improvement proposals also come to you: you <a href="#help-decide-proposal">approve or decline</a> each one. Details: <a href="#help-autopilot">Turn autopilot on or off</a>.</p>
+</div>
+</div>
+
+<h3 id="help-parts">The parts of the system</h3>
+<figure class="help-diagram">
+<svg width="900" viewBox="0 0 900 420" role="img" aria-labelledby="parts-title parts-desc">
+<title id="parts-title">The parts of the system</title>
+<desc id="parts-desc">You use the board in a browser. The board starts agent runs in the agent container and reads their reports. The board publishes approved branches to GitHub, sends pings through ntfy, and keeps the GPU bookings that the GPU VM reads.</desc>
+<defs><marker id="arrow-parts" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="dg-head"/></marker></defs>
+<path class="dg-line" d="M175 190 L315 190" marker-start="url(#arrow-parts)" marker-end="url(#arrow-parts)"/>
+<text class="dg-label" x="245" y="172" text-anchor="middle">pages and forms</text>
+<path class="dg-line" d="M545 150 L635 115" marker-start="url(#arrow-parts)" marker-end="url(#arrow-parts)"/>
+<text class="dg-label" x="585" y="102" text-anchor="middle">agent runs,</text>
+<text class="dg-label" x="585" y="117" text-anchor="middle">reports</text>
+<path class="dg-line" d="M545 250 L635 300" marker-end="url(#arrow-parts)"/>
+<text class="dg-label" x="575" y="300" text-anchor="end">pull requests</text>
+<path class="dg-line" d="M315 270 L175 330" marker-end="url(#arrow-parts)"/>
+<text class="dg-label" x="262" y="322" text-anchor="middle">pings</text>
+<path class="dg-line" d="M95 315 L95 235" marker-end="url(#arrow-parts)"/>
+<path class="dg-line" d="M430 290 L430 340" marker-start="url(#arrow-parts)" marker-end="url(#arrow-parts)"/>
+<text class="dg-label" x="440" y="320">bookings</text>
+<rect class="dg-you" x="15" y="150" width="160" height="80" rx="6"/>
+<text class="dg-title" x="95" y="185" text-anchor="middle">You</text>
+<text class="dg-sub" x="95" y="205" text-anchor="middle">browser or phone</text>
+<rect class="dg-box" x="15" y="320" width="160" height="70" rx="6"/>
+<text class="dg-title" x="95" y="350" text-anchor="middle">ntfy</text>
+<text class="dg-sub" x="95" y="370" text-anchor="middle">pings to your phone</text>
+<rect class="dg-board" x="315" y="110" width="230" height="180" rx="8"/>
+<text class="dg-title" x="430" y="142" text-anchor="middle">Gemba board</text>
+<text class="dg-sub" x="430" y="172" text-anchor="middle">the pages and forms</text>
+<text class="dg-sub" x="430" y="196" text-anchor="middle">the ledger: every change,</text>
+<text class="dg-sub" x="430" y="213" text-anchor="middle">nothing deleted</text>
+<text class="dg-sub" x="430" y="237" text-anchor="middle">the autopilot,</text>
+<text class="dg-sub" x="430" y="254" text-anchor="middle">every minute</text>
+<rect class="dg-box" x="635" y="20" width="250" height="190" rx="8"/>
+<text class="dg-title" x="760" y="50" text-anchor="middle">Agent container</text>
+<text class="dg-sub" x="760" y="78" text-anchor="middle">plan, build and review agent runs:</text>
+<text class="dg-sub" x="760" y="96" text-anchor="middle">Claude, Codex, Antigravity, OpenCode</text>
+<text class="dg-sub" x="760" y="114" text-anchor="middle">and their plan usage</text>
+<rect class="dg-inner" x="655" y="134" width="210" height="60" rx="5"/>
+<text class="dg-title" x="760" y="158" text-anchor="middle">Factory lead</text>
+<text class="dg-sub" x="760" y="178" text-anchor="middle">a free model, no tool that acts</text>
+<rect class="dg-box" x="635" y="270" width="250" height="80" rx="8"/>
+<text class="dg-title" x="760" y="300" text-anchor="middle">GitHub</text>
+<text class="dg-sub" x="760" y="320" text-anchor="middle">pull requests against dev,</text>
+<text class="dg-sub" x="760" y="337" text-anchor="middle">and their check results</text>
+<rect class="dg-box" x="345" y="340" width="170" height="70" rx="6"/>
+<text class="dg-title" x="430" y="370" text-anchor="middle">GPU VM</text>
+<text class="dg-sub" x="430" y="390" text-anchor="middle">runs booked GPU jobs</text>
+</svg>
+</figure>
+
+<h2 id="help-basics">Words used on this page</h2>
+<dl class="help-terms">
+<div><dt>Role</dt>
+<dd>What your account may do in a project. Owner may do everything. Maintainer may add work, decide on new requests, post messages, link evidence, and change the settings marked "Project maintainer". Member may take and complete the actions assigned to them, and reply on to-dos. Viewer may read. Host operator may read. A form that your role may not use is not shown to you.</dd></div>
+<div><dt>Owner</dt><dd>On this board, the person with the Owner role. This page writes "the Workspace owner" for the same person when a setting belongs to them alone.</dd></div>
+<div><dt>Steward</dt><dd>The one person named for the project when the project was added. Some forms below work only for the steward. This page does not show who that is.</dd></div>
+<div><dt>Work item</dt><dd>One card on the board, shown as GF-12 (the number is its ID). A to-do is a work item that belongs to one person. A request is a work item for the factory. A new request waits for a decision in New requests.</dd></div>
+<div><dt>Saving</dt><dd>Every form here appends a record to the board's ledger. The board has no delete button: a mistake is corrected by recording a new change, not by erasing the old one. Each section says whether the board offers a way back.</dd></div>
+<div><dt>Times</dt><dd>Fields marked UTC take Coordinated Universal Time. Fields marked "ISO date/time with zone" take a full stamp such as 2026-11-12T14:30:00+00:00 (the trailing +00:00 means UTC).</dd></div>
+
+</dl>
+
+<h2 id="help-group-everywhere">On every page</h2>
+
+<section id="help-set-up" data-forms="/setup">
+<h3>Set up the board</h3>
+<p>Makes the first account of a new board and connects the repository. You see it only while the board has no account.</p>
+<dl><dt>Set-up code</dt><dd>The code that the start command of the board prints. It shows that you run this board.</dd>
+<dt>Account name</dt><dd>Your name on the board, for example maria. Small letters, digits, dots, hyphens and underscores.</dd>
+<dt>Password</dt><dd>12 characters or more.</dd>
+<dt>Repository on GitHub</dt><dd>The repository that the agents work in, as owner/name.</dd>
+<dt>Work branch</dt><dd>The branch that each pull request of the agents goes to, for example main.</dd></dl>
+<p class="help-after"><strong>After you submit:</strong> you are the owner of the project and you are signed in. The autopilot is off until you turn it on in Settings.</p>
+<p class="help-who"><strong>Who:</strong> the person who starts the board.</p>
+</section>
+
+<section id="help-sign-in" data-forms="/login">
+<h3>Sign in</h3>
+<p>Opens your session on the board. You see it when you are signed out.</p>
+<dl><dt>Account</dt><dd>Your account name, for example riley.</dd>
+<dt>Password</dt><dd>The password for that account.</dd></dl>
+<p class="help-after"><strong>After you submit:</strong> you land on the Factory floor. A session lasts 8 hours; signing in again is the way to renew it. Too many wrong tries in a row make the board ask you to wait.</p>
+<p class="help-who"><strong>Who:</strong> any enrolled account.</p>
+</section>
+
+<section id="help-switch-project" data-forms="/project">
+<h3>Switch project</h3>
+<p>Appears at the top of the sidebar only if your account can open more than one project. It changes which project every page shows.</p>
+<dl><dt>Project</dt><dd>Pick the project from the list.</dd></dl>
+<p class="help-after"><strong>After you submit:</strong> you go to the Factory floor of that project. Nothing is recorded in the ledger. You switch back the same way.</p>
+<p class="help-who"><strong>Who:</strong> any signed-in role that has access to more than one project.</p>
+</section>
+
+<section id="help-sign-out" data-forms="/logout">
+<h3>Sign out</h3>
+<p>Ends your session on this browser. Use it on a shared computer.</p>
+<p class="help-after"><strong>After you submit:</strong> your session is deleted and you see the sign-in page. You come back by signing in.</p>
+<p class="help-who"><strong>Who:</strong> every signed-in role.</p>
+</section>
+
+<section id="help-personal-settings" data-forms="/personal-settings /personal-settings/passkey/remove">
+<h3>Personal settings</h3>
+<p>Your own look-and-feel choices. They apply to you only, on every project.</p>
+<dl><dt>Theme</dt><dd>Follow the system, Light or Dark.</dd>
+<dt>Density</dt><dd>Comfortable (roomier) or Compact (more on screen).</dd>
+<dt>Time zone</dt><dd>The zone in which the board shows you times, for example America/Chicago. The board names the zone next to the time. The default is UTC.</dd>
+<dt>Passkeys</dt><dd>A passkey signs you in without a password. Type your password and use "Add a passkey" on the device that you want to sign in with. Then use "Sign in with a passkey" on the sign-in page. Your password stays valid. "Remove passkey" deletes a passkey from the board. A password reset removes all your passkeys.</dd></dl>
+<p class="help-after"><strong>After you submit:</strong> the page reloads with your choice. It records no ledger entry. Change it again at any time.</p>
+<p class="help-who"><strong>Who:</strong> every role that can take actions: Owner, Maintainer and Member. The link is in the account menu at the right of the top bar. On a phone, the link is at the end of the menu.</p>
+</section>
+
+<section id="help-ask-help" data-forms="/help">
+<h3>Ask Help</h3>
+<p>The Ask Help button is the question mark at the right of the top bar on every page. It opens this page. The field "Search Help" above the list of topics finds the sections of this page that best match the words of your question, each as a link. It looks only at this page: it does not use a language model, and it does not search the work on the board.</p>
+<dl><dt>Your question</dt><dd>A few words or a sentence, up to 160 characters, for example "how do I reply to a to-do".</dd></dl>
+<p class="help-after"><strong>After you submit:</strong> the matching sections are listed under the field. Nothing is saved.</p>
+<p class="help-who"><strong>Who:</strong> every signed-in role.</p>
+</section>
+
+<h2 id="help-group-work">Work: floor, New requests, My actions and work items</h2>
+
+<section id="help-capture-work" data-forms="/work">
+<h3>Add work</h3>
+<p>Puts a new thing on the board. Use it the moment you think of something, before you know how to do it.</p>
+<dl><dt>What must be done?</dt><dd>One line, up to 300 characters, for example "Fix the login page redirect".</dd>
+<dt>Details (optional)</dt><dd>Anything that helps whoever picks it up, up to 6000 characters.</dd>
+<dt>Ask the factory</dt><dd>This button adds a request for the factory. The request waits in New requests for a decision (see Plan or route work).</dd>
+<dt>Add as my to-do</dt><dd>This button adds a personal task that is yours to finish.</dd></dl>
+<p class="help-after"><strong>After you submit:</strong> you land on the new work item (GF-number). A to-do appears under My actions. A request appears under New requests. There is no delete; a to-do can be completed, and a request can be declined in the decision on a new request.</p>
+<p class="help-who"><strong>Who:</strong> Owner and Maintainer.</p>
+</section>
+
+<section id="help-add-upstream" data-forms="/work/upstream">
+<h3>Add from GitHub</h3>
+<p>Brings an issue, RFC or pull request from a GitHub repository into New requests by its link. It is under "Add from GitHub" on the page New requests. The board keeps only the link: the item keeps its public ID (owner/repo#number) and is still discussed and reviewed upstream.</p>
+<dl><dt>Kind</dt><dd>Issue, RFC or Pull request. An issue link ends in /issues/number, a pull request link in /pull/number, and an RFC may be either.</dd>
+<dt>GitHub link</dt><dd>The item's full link, for example https://github.com/example/project/issues/12. The repository must be enrolled in this project; any other link is refused.</dd>
+<dt>Title</dt><dd>One line, up to 300 characters.</dd></dl>
+<p class="help-after"><strong>After you submit:</strong> you land on the new work item. Its receipt links to the upstream item. Adding the same link again opens the same item instead of making a second one. A pull request needs no factory assignment; it stays visible in New requests while it is reviewed upstream.</p>
+<p class="help-who"><strong>Who:</strong> Owner and Maintainer.</p>
+</section>
+
+<section id="help-edit-personal-todo" data-forms="/work/*/personal">
+<h3>Change or reopen a to-do</h3>
+<p>Changes the wording of your own to-do, or reopens one you completed. It appears on a to-do's page, in the fold "More actions", under "Change the to-do" or "Reopen the to-do".</p>
+<dl><dt>Title</dt><dd>The to-do's one-line title, up to 300 characters.</dd>
+<dt>Details</dt><dd>Optional longer text, up to 6000 characters.</dd></dl>
+<p class="help-after"><strong>After you submit:</strong> the to-do shows the new text. On a completed to-do the button reopens it and puts it back on My actions. If someone else changed the item first, the board refuses the save and asks you to reload. You can edit again or complete it again.</p>
+<p class="help-who"><strong>Who:</strong> Owner, Maintainer or Member, and only on a to-do you own.</p>
+</section>
+
+<section id="help-triage-decision" data-forms="/work/*/triage">
+<h3>Plan or route work (decision on a new request)</h3>
+<p>The decision that moves a request out of New requests. Use it to approve a request for the factory (Ready), or to park, defer, decline, merge or convert it.</p>
+<dl>
+<dt>Decision</dt>
+<dd>Ready approves the plan. Send back to New requests sends it back (a plan you fill in is kept as a proposal beside the approved one). On hold, Later and Decline set it aside. Needs a look first marks it as work that a person must look into before the plan is made. Make it a to-do turns it into a personal to-do. Waiting puts it in the list of a department until a steward sends it back to New requests to plan it. Completed closes a department's routine work: write the criteria it met under Acceptance criteria. Duplicate of another item closes it in favor of another one.</dd>
+<dt>Owner</dt><dd>The person responsible. Must be someone who can read this project. Needed for Ready.</dd>
+<dt>Reason</dt><dd>One line saying why, for example "Out of scope for November".</dd>
+<dt>Acceptance criteria</dt><dd>How anyone will know the work is done, for example "The login page keeps the page the person was on after sign-in". Needed for Ready.</dd>
+<dt>Duplicate of work item</dt><dd>The number of the other item. Only for the Duplicate decision, and required for it.</dd>
+<dt>Department, for the decision Waiting</dt>
+<dd>The department whose list receives the request. Only for the decision Waiting. The list holds the departments registered in this project; with none registered the decision is not offered. A blocker or critical SonarCloud finding that is new since the board first read the project's findings skips this step: it goes straight to the backlog of the department named security when one is registered, and the project owner gets one ping and an action to decide whether it becomes Ready.</dd>
+<dt>Reuse the plan approved for work item</dt>
+<dd>For scheduled or repeat work: the number of an earlier item whose approved plan this Ready reuses unchanged, so the plan is not typed again. Only for Ready. The plan fields you type are then not used, and the work item's history links the item the plan came from. The board refuses an item with no approved plan.</dd>
+<dt>Plan fields (required for Ready)</dt>
+<dd>Recipient (who receives the result), Opportunity (why it is worth doing), Expected change, Slice (the smallest piece to deliver first), Exclusions (what is not included), Service class (how urgent), Dependencies, Capacity estimate, Verification pipeline (how it will be checked) and Downstream approver (who signs off after). Each takes up to 2000 characters. A short sentence each is enough.</dd>
+</dl>
+<p class="help-after"><strong>After you submit:</strong> the board opens the next new request, or the empty list of New requests. For On hold, Needs a look first, Later, Waiting and Decline the receipt offers an Undo button that returns the item to New requests (see Undo a decision on a new request). Other decisions have no Undo; make a new decision instead. The approving person and the repositories and policy version in force are recorded with a Ready.</p>
+<p class="help-who"><strong>Who:</strong> Owner and Maintainer.</p>
+</section>
+
+<section id="help-undo-triage" data-forms="/work/*/triage">
+<h3>Undo a decision on a new request</h3>
+<p>The Undo button on the receipt shown right after a decision on a new request. It sends the item back to the state before your last move.</p>
+<p class="help-after"><strong>After you submit:</strong> the item returns to New requests with the reason "Undo". The button appears only after a move into On hold, Needs a look first, Later, Waiting or Decline (or a move out of one of them), and only while that is still the item's current state. After you move on, it is gone. A decision that also changed the owner or the acceptance criteria has no Undo, because Undo restores only the state; its receipt says so.</p>
+<p class="help-who"><strong>Who:</strong> Owner and Maintainer.</p>
+</section>
+
+<section id="help-block-work" data-forms="/work/*/block">
+<h3>Block and assign a resolver</h3>
+<p>Holds a request that cannot go on until something outside it happens, and gives that something an owner. Available while the request is a new request or Ready.</p>
+<dl><dt>Resolver</dt><dd>The person who will clear the obstacle. Must be able to take actions in this project.</dd>
+<dt>Next action</dt><dd>What the resolver must do, for example "Get the vendor to confirm the API key".</dd>
+<dt>Resume when</dt><dd>The condition that lets work restart, for example "The key works in the staging test".</dd>
+<dt>Due (UTC)</dt><dd>When the resolver should have done it.</dd></dl>
+<p class="help-after"><strong>After you submit:</strong> the item becomes Stopped and an action lands on the resolver's My actions. When the resolver completes it, the item can be sent back to New requests. To undo this, send the item back to New requests after the blocker action is done; there is no delete.</p>
+<p class="help-who"><strong>Who:</strong> Owner and Maintainer.</p>
+</section>
+
+<section id="help-roadmap-dates" data-forms="/api/work/*/schedule">
+<h3>Set roadmap dates</h3>
+<p>Sets the start day and target day that place a request on the Roadmap. Select a bar or a title on the Roadmap to open the form. You can also drag a bar, or either end of it, to new days, or select an empty row to place an undated request on the next seven days.</p>
+<p>The autopilot takes work in the Roadmap's order: reviews first, then Ready items to build, then new requests to plan, each by start day, then the undated ones by number. So moving a bar earlier moves its item up the agents' queue. A label beside each title says what an agent is doing on it now, or its place in the queue, for example "Agent queue #3 · plan".</p>
+<dl><dt>Start</dt><dd>The first day of the work.</dd>
+<dt>Target</dt><dd>The day it should be done. It cannot be before the start.</dd></dl>
+<p class="help-after"><strong>After you submit:</strong> the bar moves to the new days. Remove dates takes the request off the timeline and leaves it in its row. If someone else changed the dates first, the board refuses the save and asks you to reload.</p>
+<p class="help-who"><strong>Who:</strong> Owner and Maintainer.</p>
+</section>
+
+<section id="help-linked-work" data-forms="/work/*/linked">
+<h3>Open linked Engineering work</h3>
+<p>From a case in a department backlog, asks Engineering for work the case needs while the department keeps the case.</p>
+<dl><dt>Title</dt><dd>What Engineering should do, for example "Fix the export that fails for this customer".</dd>
+<dt>Detail</dt><dd>Optional context from the case.</dd></dl>
+<p class="help-after"><strong>After you submit:</strong> a new request enters New requests for Planning, with the case as its source. The case keeps its state and owner and lists the linked work. A case links one request; opening it again returns the same one.</p>
+<p class="help-who"><strong>Who:</strong> Owner and Maintainer.</p>
+</section>
+
+<section id="help-escalate-exception" data-forms="/work/*/exception">
+<h3>Escalate an exception</h3>
+<p>Asks the owner to decide a policy, priority or customer exception on a case in a department backlog.</p>
+<dl><dt>Exception</dt><dd>Policy, Priority or Customer.</dd>
+<dt>What needs deciding</dt><dd>For example "The customer asks for a refund outside the 30-day window".</dd></dl>
+<p class="help-after"><strong>After you submit:</strong> one action lands on My actions of the Planning steward, who brings it to the owner, or directly on the owner's if they chose that in Settings, under Notices, Who gets exceptions. Whoever holds it completes it with the owner's decision. The case keeps its state and owner. A case has one open exception at a time.</p>
+<p class="help-who"><strong>Who:</strong> Owner and Maintainer.</p>
+</section>
+
+<section id="help-issue-intake" data-forms="/work/*/issue">
+<h3>Record issue intake</h3>
+<p>Writes down the facts of a coding issue when it arrives. I read the code and found that this form only stores the four answers and shows them under "Issue intake" on the item. I did not find anything else the board does with them, so I cannot tell you a further purpose.</p>
+<dl><dt>Shepherd</dt><dd>The person who will see the issue through, for example riley.</dd>
+<dt>Size</dt><dd>A short size word or estimate, up to 64 characters, for example "small" or "2 days".</dd>
+<dt>Acceptance criteria</dt><dd>How you will know the issue is solved.</dd>
+<dt>Contributor or hardware requirements</dt><dd>Skills or equipment the work needs, for example "Needs the GPU host".</dd></dl>
+<p class="help-after"><strong>After you submit:</strong> the item shows the intake. Saving again replaces the earlier intake; the earlier one stays in the ledger.</p>
+<p class="help-who"><strong>Who:</strong> Owner and Maintainer.</p>
+</section>
+
+<section id="help-qa-gate" data-forms="/work/*/qa-gate">
+<h3>Run QA gate on the latest CI checks</h3>
+<p>For a request whose delivery is planned as software, it reads the latest GitHub check results that the board has collected and reports whether the work may pass the quality gate. There are no fields.</p>
+<p class="help-after"><strong>After you submit:</strong> each check run is recorded as pass, pending or failure and the gate is evaluated on them. The board refuses, with a message, if the delivery plan is missing, if the check feed is stale, or if the feed watches a different branch than the plan. The feed carries no diff or review evidence, so the gate lists those as missing. You can run it again later.</p>
+<p class="help-who"><strong>Who:</strong> Owner and Maintainer.</p>
+</section>
+
+<section id="help-post-message" data-forms="/work/*/messages">
+<h3>Post message</h3>
+<p>Adds a note to the work item's conversation, for example a question or a status update.</p>
+<dl><dt>Message</dt><dd>Free text up to 16384 characters.</dd></dl>
+<p class="help-after"><strong>After you submit:</strong> the note appears in the list of messages with your name and the time. Messages cannot be edited or deleted.</p>
+<p class="help-who"><strong>Who:</strong> Owner and Maintainer. On a to-do this form is Reply to a to-do.</p>
+</section>
+
+<section id="help-reply-todo" data-forms="/work/*/messages">
+<h3>Reply to a to-do</h3>
+<p>Adds a reply under a to-do, for example an answer to a question in it or a note on how it is going. It appears on a to-do's page, under "Messages".</p>
+<dl><dt>Reply</dt><dd>Free text up to 16384 characters.</dd></dl>
+<p class="help-after"><strong>After you submit:</strong> you return to the replies. Yours is last, with your name and the time. Replies cannot be edited or deleted.</p>
+<p class="help-who"><strong>Who:</strong> Owner, Maintainer or Member, on any to-do in the project. Viewers and Host operators read the replies.</p>
+</section>
+
+<section id="help-link-evidence" data-forms="/work/*/artifacts">
+<h3>Link evidence</h3>
+<p>Records where a proof file lives (a report, log or screenshot) so it can be checked later. The board keeps only the location and the checksum, never the file.</p>
+<dl><dt>Location</dt><dd>Where the file is, for example https://example.com/reports/qa-2026-11-07.pdf.</dd>
+<dt>SHA-256 of the file</dt><dd>The file's checksum: exactly 64 lowercase letters a-f and digits. On a Mac, run shasum -a 256 on the file in the Terminal and copy the first 64 characters.</dd>
+<dt>Access scope</dt><dd>A word saying who may open it, for example project-team.</dd></dl>
+<p class="help-after"><strong>After you submit:</strong> the link is added to the Evidence links list. It cannot be edited or deleted.</p>
+<p class="help-who"><strong>Who:</strong> Owner and Maintainer.</p>
+</section>
+
+<section id="help-plan-delivery" data-forms="/work/*/delivery">
+<h3>Plan delivery</h3>
+<p>Says how a request will be delivered and who will independently check it. Do it while the request is a new request, Ready or On hold, before work starts.</p>
+<dl><dt>Kind</dt><dd>Service (work done for someone) or Software (a change to a code repository).</dd>
+<dt>Independent verifier role</dt><dd>The department that checks it, who must not be the builder, for example Independent QA.</dd>
+<dt>Repository and Target branch or release</dt><dd>Software only. For example owner/project and main. The repository must be one enrolled for the project.</dd>
+<dt>Closure needs an upstream delivery receipt</dt><dd>Tick if the parent can only close once a receipt from the upstream system exists. Ticked by default.</dd>
+<dt>Policy allows expiring waivers of required children</dt><dd>Tick to let the steward waive a required child item for a limited time.</dd></dl>
+<p class="help-after"><strong>After you submit:</strong> the plan is shown on the item and cannot be replanned; to change it you need a new approved work item. The board refuses if the delivery criteria are not set yet or the software repository is not enrolled.</p>
+<p class="help-who"><strong>Who:</strong> Owner and Maintainer.</p>
+</section>
+
+<section id="help-add-child" data-forms="/work/*/children">
+<h3>Add child work</h3>
+<p>Splits a request into smaller work items that must deliver parts of its outcome. The parent closes only when its required children are accepted.</p>
+<dl><dt>Child work item number</dt><dd>The number of an existing work item, for example 42 for GF-42.</dd>
+<dt>Outcome the child must deliver</dt><dd>What this piece must achieve, in a sentence or two.</dd>
+<dt>Required for closure</dt><dd>Tick if the parent cannot close without it. Ticked by default; unticked makes the child optional.</dd></dl>
+<p class="help-after"><strong>After you submit:</strong> the child appears in the parent's table. The board refuses a link that would make a loop or that duplicates an existing one. Cancel an optional child, or waive a required child, with the dispose form below.</p>
+<p class="help-who"><strong>Who:</strong> Owner and Maintainer, before execution starts.</p>
+</section>
+
+<section id="help-accept-child" data-forms="/work/*/children/*/accept">
+<h3>Accept child as independent verifier</h3>
+<p>Records that a qualified checker, who did not build it, has verified a child's work.</p>
+<dl><dt>Integrated revision</dt><dd>The exact version that was checked, for example the short commit ID a3f9c21.</dd>
+<dt>Protected independent review event</dt><dd>The ID of the signed review record that shows the independent check.</dd></dl>
+<p class="help-after"><strong>After you submit:</strong> the child shows as Accepted at that revision. The board refuses unless you hold the verifier role and the review record is independently attributable to this outcome. If the child later fails, the steward can reopen it.</p>
+<p class="help-who"><strong>Who:</strong> Owner, Maintainer or Member, in practice the person in the verifier role.</p>
+</section>
+
+<section id="help-dispose-child" data-forms="/work/*/children/*/dispose">
+<h3>Waive a required child or cancel an optional child</h3>
+<p>Ends an unfinished child on purpose so that the parent can close. Required children can only be waived if the delivery plan allowed waivers.</p>
+<dl><dt>Integrated revision</dt><dd>The version of the parent at the time you decide.</dd>
+<dt>Reason</dt><dd>Why you give it up.</dd>
+<dt>Scope</dt><dd>What the waiver covers, for example "login redirect only".</dd>
+<dt>Waiver expiry</dt><dd>Required children only. When the waiver ends (ISO date/time with zone), for example 2026-12-01T00:00:00+00:00.</dd></dl>
+<p class="help-after"><strong>After you submit:</strong> the child shows the disposition. The board refuses if you are not the steward or the plan does not allow waivers. You can undo it only by recording the next step on the item; there is no delete.</p>
+<p class="help-who"><strong>Who:</strong> the steward only.</p>
+</section>
+
+<section id="help-reopen-child" data-forms="/work/*/children/*/reopen">
+<h3>Reopen child</h3>
+<p>Marks an already accepted child as failed again, because it broke before delivery. The parent then cannot close until the child is accepted again.</p>
+<dl><dt>Reason to reopen</dt><dd>What went wrong, for example "The redirect loops on Safari".</dd></dl>
+<p class="help-after"><strong>After you submit:</strong> the child moves out of Accepted. A new acceptance must be recorded after the reopen.</p>
+<p class="help-who"><strong>Who:</strong> the steward only.</p>
+</section>
+
+<section id="help-close-parent" data-forms="/work/*/close">
+<h3>Close parent</h3>
+<p>Finishes a request once its children are accepted or dealt with and the delivery has happened.</p>
+<dl><dt>Integrated revision</dt><dd>The final version that was delivered.</dd>
+<dt>Protected independent acceptance event</dt><dd>The ID of the signed record where the independent check passed.</dd>
+<dt>Protected upstream delivery event</dt><dd>The ID of the upstream receipt that shows the delivery. Required only if the plan needs an upstream receipt.</dd></dl>
+<p class="help-after"><strong>After you submit:</strong> the item is closed and the holds kept on its records are released. The board refuses if actions are still open, execution is still running, or a child is incomplete. For a software delivery it also refuses unless the work order's last QA gate passed for this exact revision and the bytes the upstream receipt names. This cannot be undone from the page.</p>
+<p class="help-who"><strong>Who:</strong> the steward only.</p>
+</section>
+
+<section id="help-observe-delivery" data-forms="/work/*/observations">
+<h3>Record an observation</h3>
+<p>Appears on a closed request. Delivery returns two things: the receipt that it happened and an observation of what happened next, for example whether the people who asked for it can now do what they needed.</p>
+<dl><dt>What you observed after delivery</dt><dd>What you saw, where and how, for example "Checked the dashboard on Monday: retries stayed under the budget for 3 days".</dd></dl>
+<p class="help-after"><strong>After you submit:</strong> the observation is listed under the delivery with your name and the time. You can record more than one as you learn more. It changes nothing else on the request; a failure reported upstream goes through "Record a later upstream failure".</p>
+<p class="help-who"><strong>Who:</strong> Owner, Maintainer or Member.</p>
+</section>
+
+<section id="help-invalidate-delivery" data-forms="/work/*/invalidate">
+<h3>Record a later upstream failure</h3>
+<p>Appears on a closed request that was delivered upstream. Use it when the upstream system later reports that the delivered version failed, for example a release that was withdrawn.</p>
+<dl><dt>Protected signed invalidation event</dt><dd>The ID of the protected record that holds the upstream system's signed failure notice.</dd>
+<dt>Remediation owner</dt><dd>The person who will fix it and confirm the recovery. They must be enrolled in this project and able to take actions.</dd>
+<dt>Next check (UTC)</dt><dd>When the fix is next checked. It must be in the future.</dd></dl>
+<p class="help-after"><strong>After you submit:</strong> the board checks the signature against the configured upstream signer and that the notice names this delivery. If it does, the delivery stays recorded and one follow-up action opens for the owner, naming the original delivery receipt. Submitting the same notice again opens no second action. Without a configured upstream signer the board refuses with its reason.</p>
+<p class="help-who"><strong>Who:</strong> the steward only.</p>
+</section>
+
+<section id="help-verify-recovery" data-forms="/work/*/actions/*/recovery">
+<h3>Verify recovery</h3>
+<p>Appears when a delivery was invalidated and an action was assigned to you to confirm that the upstream source recovered.</p>
+<dl><dt>Protected upstream recovery event</dt><dd>The ID of the signed record showing the recovery.</dd></dl>
+<p class="help-after"><strong>After you submit:</strong> the board checks the signature and that the record matches this exact invalidation. If it does, the action is resolved. If not, it is refused with a message and you may try again with the right ID.</p>
+<p class="help-who"><strong>Who:</strong> the person the action is assigned to (Owner, Maintainer or Member).</p>
+</section>
+
+<section id="help-decide-proposal" data-forms="/work/*/actions/*/proposal">
+<h3>Approve or decline an improvement proposal</h3>
+<p>An agent proposes a change to how the factory works. The proposal is an item On hold with a title that starts with "Improvement:". An action for it appears under My actions.</p>
+<p class="help-after"><strong>After you submit:</strong> Approve moves the item to New requests, and the agents then plan it. Decline declines the item. Both close the action. The agents cannot do this step.</p>
+<p class="help-who"><strong>Who:</strong> only you, on an action assigned to you.</p>
+</section>
+
+<section id="help-complete-action" data-forms="/work/*/actions/*/complete">
+<h3>Mark done</h3>
+<p>Marks one of your own open actions done: a blocker, an adoption, a path overlap, or your own to-do.</p>
+<dl><dt>What you did</dt><dd>One line of what you did, for example "Vendor confirmed; key works in staging". Up to 2000 characters.</dd></dl>
+<p class="help-after"><strong>After you submit:</strong> the action closes. The board opens the item for your next open action by due date, or My actions. It is not undone from the page.</p>
+<p class="help-who"><strong>Who:</strong> Owner, Maintainer or Member, only on an action assigned to you.</p>
+</section>
+
+<section id="help-acknowledge-notice" data-forms="/work/*/actions/*/acknowledge">
+<h3>Acknowledge notice</h3>
+<p>Tells the board you have seen the notice about an action. There are no fields.</p>
+<p class="help-after"><strong>After you submit:</strong> your acknowledgement is recorded and the button disappears. The action stays with its owner. A backup who was offered the notice may acknowledge it too.</p>
+<p class="help-who"><strong>Who:</strong> Owner, Maintainer or Member.</p>
+</section>
+
+<h2 id="help-group-operations">Settings</h2>
+
+<section id="help-autopilot" data-forms="/operations/autopilot">
+<h3>Turn autopilot on or off</h3>
+<p>Lets the board run full Claude Code, Codex, Antigravity (agy) and OpenCode agent runs on the agent container, which work through requests on their own. It is the first thing on the Settings page. The top bar of each page shows "Autopilot on" or "Autopilot off".</p>
+<ul><li><strong>Plan.</strong> Each item that waits in New requests gets an agent run that makes a plan and changes nothing. When its plan needs no product decision, the autopilot applies the plan's recommendation itself and records that on the item: Ready, On hold, Later, Decline (also for work the plan found already done), or Duplicate of the item the plan names. You can send any of them back to New requests. A plan with a product question waits for you in New requests.</li>
+<li><strong>Build.</strong> Each Ready item gets an agent run for the build that does the work, runs the tests and commits on its own branch, gf-&lt;number&gt;, in the agent container. The published branch takes its name from the pull request title, for example fix/proxy-stop-the-retry-loop.</li>
+<li><strong>Review.</strong> An agent run with another tool checks the branch against the acceptance criteria and runs the tests. When every other tool is at its usage ceiling, a new agent run of the build's own tool reviews it instead. When it approves, the board pushes the branch and opens a pull request against the work branch, and the item is Done. When it asks for changes, the agent run for the build gets its findings and carries on; after three such rounds the item waits for you.</li></ul>
+<p>The agent runs for plan, build and review work in the planning, engineering and qa departments. They share each department's WIP limit with enrolled agents, and Departments lists them together. Every minute the board reads each tool's plan usage on the agent container. A tool at the usage ceiling starts no new agent run, and its running agent runs are handed to another tool, which carries on in the same worktree from what the first one left. When every tool is at its ceiling, nothing new starts and a stalled agent run waits for a usage window to reset, without a nudge or a ping.</p>
+<p>The pull request takes its title and description from the agent run for the build. The board refuses to publish a branch or pull request that credits Claude or another AI as a co-author. Merging stays with you.</p>
+<dl><dt>Autopilot</dt><dd>On starts agent runs within a minute. Off starts no new ones; agent runs already running carry on until you stop them on their item.</dd>
+<dt>Agents at one time</dt><dd>How many agent runs may work at the same time, 1 to 6. An agent run that has reported done, or waits for your answer to its question, does not count, so other work goes on while you decide; your reply sets it working again when a place is free. An agent run that went quiet or ended keeps its place, because whatever stopped it would likely stop a new one too.</dd>
+<dt>Work branch</dt><dd>The branch of the project's repository that each pull request goes to. It is dev until you set another one. The page shows the repository above the field. A project with no repository cannot have the autopilot on.</dd>
+<dt>Plan</dt><dd>The stages of the project's plan, which the Factory floor shows. Write one stage in each line, as "Name: what it means". Put * before each stage that is in work now. The stages before it show as done, and the stages after it show as later. A number such as #262 becomes a link to that issue of the repository.</dd></dl>
+<p class="help-after"><strong>After you submit:</strong> you become the person who receives the actions of the agent runs. An agent run that is quiet for five minutes is nudged once, and one that ends without reporting done is restarted once. You get an action on My actions, and a ping, only for a product question or a blocker that the agent sends a second time, a plan the autopilot may not apply, a third round of review changes, or an approved branch that could not be published for 30 minutes. No such agent run holds a work slot, so other work goes on. An agent run that is still quiet after its nudge, or ended again after its restart, is no action: the board starts it again each 30 minutes, with another tool when one is free. Protected to-dos (474, 488 and 495) never get an agent run, and an item that returns to New requests after an agent run waits for you.</p>
+<p class="help-who"><strong>Who:</strong> Owner.</p>
+</section>
+
+<section id="help-factory-talk" data-forms="/api/factory/talk /api/factory/talk/clear">
+<h3>Talk to the factory</h3>
+<p>Your conversation with the factory lead. The lead is a free model (GLM 5.3 Flash Free through opencode) in the agent container. The work that it records goes to the autopilot's agents and their stronger models. Each answer uses the board's state at that time: the open items with their detail, the agent runs with their reports and the end of their terminals, the plan usage, the autopilot's queue, the merges, your open actions and the newest board events.</p>
+<dl><dt>Message</dt><dd>A question, a concern or a goal, up to 16384 characters. For example: "Plan a full refactor before the next release." Enter sends the message. Shift+Enter starts a new line.</dd>
+<dt>New conversation</dt><dd>Starts an empty conversation. The earlier messages leave the page, and the lead does not get them again. The board keeps them in its database.</dd></dl>
+<p class="help-after"><strong>After you submit:</strong> the page shows your message, and the lead's answer shows under it. The "Thinking" line shows the lead's reasoning; open it to read it. When you ask for work, the lead records each new item in New requests, and the answer names its GF number. The autopilot then plans, splits, schedules and builds it. The conversation stays on this page until you start a new conversation. If the answer fails, select "Ask again".</p>
+<p class="help-who"><strong>Who:</strong> Only you (Owner). The factory lead answers.</p>
+</section>
+
+<section id="help-agent-session" data-forms="/work/*/session">
+<h3>Reply to, stop or accept an agent run</h3>
+<p>On an item with an agent run, the section "Agent" on the page of the item shows the latest report of the agent run. The fold "Details" shows its screen, under "Agent run".</p>
+<dl><dt>Reply to the agent</dt><dd>Your answer, typed into the agent run as a message. If the agent run has ended, it restarts with its conversation and reads your reply. For a plan that waits for your decision, reply with the decision: the agent reports its plan again, and the board applies it. You do not need the "Plan or route work" form for this.</dd>
+<dt>Close the item without publishing</dt><dd>Only for a build that reported done and waits for you, for example after three reviews asked for changes: ends the agent run and marks the item Done. The work stays on the branch of the agent run; nothing is pushed. If an earlier try opened a pull request, the board closes it.</dd>
+<dt>Stop the agent</dt><dd>Ends the agent runs of the item. A stopped build returns its item to New requests, where it waits for you; a stopped plan or review removes its checkout.</dd></dl>
+<p class="help-after"><strong>After you submit:</strong> the item's agent action closes at once and leaves My actions. The autopilot runs every minute. A working agent run gets your reply at the next run of the autopilot; an agent run that was waiting for you gets it once one of the factory's agent slots is free. The result shows in the fold "Details", under "Agent run". If delivery fails, a new action tells you to send it again.</p>
+<p class="help-who"><strong>Who:</strong> Owner.</p>
+</section>
+
+<section id="help-confirm-step" data-forms="/operations/drain">
+<h3>Confirmation step</h3>
+<p>A step that asks "are you sure?" before the board takes an agent out of service. The form shows what will happen in a sentence and has one button, plus a Cancel button.</p>
+<p class="help-after"><strong>After you submit:</strong> the action you asked for is carried out as the sentence describes. Cancel does nothing.</p>
+<p class="help-who"><strong>Who:</strong> whoever may do the action behind it.</p>
+</section>
+
+<section id="help-notice-escalation" data-forms="/operations/notices">
+<h3>Save the notices</h3>
+<p>Who else hears about an action when its owner does not. Every ping says only that the board has an action.</p>
+<dl><dt>Ping a backup owner</dt><dd>On: when the owner's ping fails, or misses the deadline below, another project owner with an ntfy entry gets one ping. Off: nobody else is pinged and the action stays on the board.</dd>
+<dt>Acknowledgement deadline (minutes)</dt><dd>1 to 10080, for example 30. If the owner has not pressed Acknowledge notice this long after their ping went out, the backup gets one ping. Blank means no deadline. Needs the backup ping on.</dd>
+</dl>
+<p class="help-after"><strong>After you submit:</strong> the settings apply from the notice timer's next run, within five minutes, and are listed in their history.</p>
+<p class="help-who"><strong>Who:</strong> Owner and Maintainer.</p>
+</section>
+
+<section id="help-department-limit" data-forms="/operations/department">
+<h3>Change the size of a department</h3>
+<p>The size is the number of agents that a department may have at work at one time. The Departments page shows it on the card of each department. You can change it while the factory runs.</p>
+<dl><dt>Minus and plus</dt><dd>Each press changes the size by one agent. A lower size stops new starts only; an agent that is at work finishes its item.</dd></dl>
+<p>The autopilot asks you in My actions before it makes a department larger or smaller. After a day with a free agent and no waiting work, it asks to remove one agent, and it never goes below one agent. After Approve, the department is smaller. The autopilot adds that agent again by itself when work waits. When a department is short for an hour at its approved size, the autopilot asks for one agent more. After Decline, the autopilot does not ask again for that department for seven days.</p>
+<p class="help-after"><strong>After you submit:</strong> the new size applies to the next agent that starts. A size that you set is also the approved size.</p>
+<p class="help-who"><strong>Who:</strong> Owner and Maintainer.</p>
+</section>
+
+<section id="help-drain-agent" data-forms="/operations/drain">
+<h3>Take an agent out of service</h3>
+<p>Retires an AI agent in a controlled way: it takes no new work and finishes what it holds.</p>
+<dl><dt>Agent</dt><dd>Pick one from the list.</dd></dl>
+<p class="help-after"><strong>After you submit:</strong> a confirmation step appears first. Then the agent is drained. This is not undone from the page.</p>
+<p class="help-who"><strong>Who:</strong> Owner for any agent. A Maintainer only for departments the owner has delegated.</p>
+</section>
+
+<section id="help-exception-escalation" data-forms="/operations/escalation">
+<h3>Save exception escalation</h3>
+<p>Chooses where policy, priority and customer exceptions from a department case go.</p>
+<dl><dt>Through Planning</dt><dd>The default. The Planning steward receives the action and brings it to the owner.</dd>
+<dt>Directly to me</dt><dd>You receive the action yourself.</dd></dl>
+<p class="help-after"><strong>After you submit:</strong> new exceptions follow the route you chose; open ones stay where they are. The change is listed in its history.</p>
+<p class="help-who"><strong>Who:</strong> Owner.</p>
+</section>
+
+<section id="help-add-node" data-forms="/operations/nodes/add">
+<h3>Add or change a node</h3>
+<p>A node is a second machine that runs the agent sessions. The board reaches it through SSH. With no node, the computer of the board runs the agent sessions.</p>
+<dl><dt>Name of the node</dt><dd>A short name, for example build-1. A node that has this name gets the new values.</dd>
+<dt>User and address</dt><dd>The user on the node and the address of the node, for example agent@build-1.example.com.</dd>
+<dt>SSH port</dt><dd>Usually 22.</dd></dl>
+<p class="help-after"><strong>After you submit:</strong> the node is in the list. Put the board's line in ~/.ssh/authorized_keys on the node, then use "Test a node". The agent sessions start on the node from the next minute.</p>
+<p class="help-who"><strong>Who:</strong> Owner, from the primary project.</p>
+</section>
+
+<section id="help-test-node" data-forms="/operations/nodes/test">
+<h3>Test a node</h3>
+<p>The board connects to the node and asks its session script for the list of sessions.</p>
+<dl><dt>Node</dt><dd>The node to test.</dd></dl>
+<p class="help-after"><strong>After you submit:</strong> the page tells that the node answers, or gives the reason of the failure. The first test accepts the host key of the node. After that, the board refuses a node whose host key changed.</p>
+<p class="help-who"><strong>Who:</strong> Owner, from the primary project.</p>
+</section>
+
+<section id="help-remove-node" data-forms="/operations/nodes/remove">
+<h3>Remove a node</h3>
+<p>Removes the node from the board. The node itself does not change.</p>
+<dl><dt>Node</dt><dd>The node to remove.</dd></dl>
+<p class="help-after"><strong>After you submit:</strong> with no node, the computer of the board runs the agent sessions. A session that runs on the removed node is not stopped.</p>
+<p class="help-who"><strong>Who:</strong> Owner, from the primary project.</p>
+</section>
+
+<section id="help-set-phone" data-forms="/operations/notices/set">
+<h3>Set a phone</h3>
+<p>The board sends a ping to a phone through an ntfy server when an account has an action, and when the factory has an alert. A ping gives the address of the board and no text of an item.</p>
+<dl><dt>Account on the board</dt><dd>The account that gets the pings. An account that has a phone gets the new values.</dd>
+<dt>ntfy server</dt><dd>The address of the server, for example https://ntfy.sh, or the address of your own ntfy server.</dd>
+<dt>Topic</dt><dd>The topic that the ntfy app on the phone subscribes to. On a public server, each person who knows the topic can read the pings, so use a long name that is hard to guess.</dd>
+<dt>Access token</dt><dd>Only for a server that asks for one. The page does not show a saved token.</dd></dl>
+<p class="help-after"><strong>After you submit:</strong> the next notice of the account goes to the phone. The record of the change does not hold the token.</p>
+<p class="help-who"><strong>Who:</strong> Owner, from the primary project.</p>
+</section>
+
+<section id="help-remove-phone" data-forms="/operations/notices/remove">
+<h3>Remove a phone</h3>
+<p>Removes the phone of one account.</p>
+<dl><dt>Account</dt><dd>The account that gets no more pings.</dd></dl>
+<p class="help-after"><strong>After you submit:</strong> the notices of the account stay on the board.</p>
+<p class="help-who"><strong>Who:</strong> Owner, from the primary project.</p>
+</section>
+
+<section id="help-limits" data-forms="/operations/limits">
+<h3>Save the limits</h3>
+<p>The limits tell the autopilot how many times it tries and how long it waits before it asks you. They apply to this project.</p>
+<dl><dt>Reviews that can ask for changes before the owner decides</dt><dd>After this number of reviews, My actions asks you what the agent does next. The default is 3.</dd>
+<dt>Approved reviews without a merge before the owner gets an alert</dt><dd>The board sends the pull request back to its agent each time. From this number, you also get an alert. The default is 3.</dd>
+<dt>Approved reviews without a merge before the board stops the work on the item</dt><dd>The work then waits for your reply, so that the agent does not use up the plan of its tool. The default is 5.</dd>
+<dt>Minutes that a pull request can have no check before the board starts its checks again</dt><dd>After the same time again, the board asks you to add a check. The default is 10.</dd>
+<dt>Minutes that work waits for a full department before it asks for one more agent</dt><dd>The default is 60.</dd>
+<dt>Hours with no waiting work before a department asks to remove one agent</dt><dd>The default is 24.</dd>
+<dt>Days with no new size request after the owner declined one</dt><dd>The default is 7.</dd>
+<dt>Factory QA Agent on (1) or off (0)</dt><dd>With 1, the board keeps one agent session that looks for work that does not move and repairs the cause. This session uses the plan of its tool all the time. The default is 0.</dd></dl>
+<p class="help-after"><strong>After you submit:</strong> the autopilot uses the new numbers from its next run, in at most one minute. The board records the change. To undo it, save the earlier numbers again.</p>
+<p class="help-who"><strong>Who:</strong> Owner.</p>
+</section>
+
+<section id="help-usage-ceiling" data-forms="/operations/usage-ceiling">
+<h3>Save the usage limit</h3>
+<p>The share of an AI provider account's usage window at which the board stops admitting new work on that account until the window resets. It protects your allowance.</p>
+<dl><dt>Percent of the usage window</dt><dd>A whole number from 1 to 100. The default is 90.</dd>
+<dt>Warn at percent</dt><dd>Below the ceiling. At this share, Usage shows a warning; no work is held. The default is 80.</dd></dl>
+<p>The autopilot follows the same ceiling for Claude Code and Codex on the agent container: a tool at the ceiling starts no new agent run, and its running agent runs are handed to another tool. Antigravity (agy) uses its Google AI Pro limits up to 100%, because the plan allows all of them. OpenCode gives no reading of its plan, so it has no ceiling, and its usual model only builds. Departments shows each tool's latest reading.</p>
+<p class="help-after"><strong>After you submit:</strong> it covers every project, so it is set only from the primary project. It is listed in the Usage limit history. Change it again whenever you like.</p>
+<p class="help-who"><strong>Who:</strong> Owner.</p>
+</section>
+
+<section id="help-grant-access" data-forms="/operations/access/grant">
+<h3>Save access (invite an account or change a role)</h3>
+<p>Gives a person a role in this project, or changes their role. It can also create a new account.</p>
+<dl><dt>Account</dt><dd>The account name, 1 to 128 characters, for example maria.</dd>
+<dt>Role</dt><dd>owner, maintainer, member or viewer.</dd>
+<dt>Expires after this many days</dt><dd>1 to 3650. Leave blank only for an owner.</dd>
+<dt>Password for a new account</dt><dd>At least 12 characters. Fill it only to create a new account, and tell the person privately.</dd>
+<dt>Reason</dt><dd>Why you make the change.</dd>
+<dt>Your password, to confirm</dt><dd>Your own password. The board checks it before it changes anything.</dd></dl>
+<p class="help-after"><strong>After you submit:</strong> the grant is saved and listed in Access history. A role or expiry change signs that person out of this project. Undo it with Revoke access or by granting another role. Not available in inspection or owner review mode.</p>
+<p class="help-who"><strong>Who:</strong> Owner.</p>
+</section>
+
+<section id="help-reset-password" data-forms="/operations/access/password">
+<h3>Set a new password for an account</h3>
+<p>Gives an account of this project a new password, for example when the person lost the old password.</p>
+<dl><dt>Account</dt><dd>Pick the account.</dd>
+<dt>New password</dt><dd>12 characters or more. Give it to the person through a safe channel.</dd>
+<dt>Reason</dt><dd>Why you set a new password.</dd>
+<dt>Your password, to confirm</dt><dd>Your own password.</dd></dl>
+<p class="help-after"><strong>After you submit:</strong> the old password stops. The board signs the account out on each device and removes its passkeys.</p>
+<p class="help-who"><strong>Who:</strong> Owner.</p>
+</section>
+<section id="help-change-role" data-forms="/operations/access/role">
+<h3>Change what a role can do</h3>
+<p>Sets the actions that one role allows. The table "What each role can do" shows the actions of each role now.</p>
+<dl><dt>Role</dt><dd>Pick the role.</dd>
+<dt>Allowed actions, with a comma between two actions</dt><dd>The full list of actions for the role, for example <code>read, history, own_action</code>. An action that is not in the list is removed from the role. Use the action names from the table.</dd>
+<dt>Reason</dt><dd>Why you change the role.</dd>
+<dt>Your password, to confirm</dt><dd>Your own password.</dd></dl>
+<p class="help-after"><strong>After you submit:</strong> the change applies at once to each account with this role, in each project of the board. To undo it, save the role again with the earlier list. The board refuses a change that removes <code>operate</code> from the owner role.</p>
+<p class="help-who"><strong>Who:</strong> Owner.</p>
+</section>
+<section id="help-revoke-access" data-forms="/operations/access/revoke">
+<h3>Revoke access</h3>
+<p>Removes a person's access to this project.</p>
+<dl><dt>Account</dt><dd>Pick the account.</dd>
+<dt>Reason</dt><dd>Why you revoke.</dd>
+<dt>Your password, to confirm</dt><dd>Your own password.</dd></dl>
+<p class="help-after"><strong>After you submit:</strong> the access ends and is listed in Access history. To undo it, grant access again. The board refuses to revoke the last current owner.</p>
+<p class="help-who"><strong>Who:</strong> Owner.</p>
+</section>
+
+<section id="help-add-project" data-forms="/operations/project">
+<h3>Add a project</h3>
+<p>Connects one more GitHub repository to the factory. A project is one repository that the agents work in. Each project has its own work, its own autopilot switch and its own work branch. The form is in Settings, in the group Advanced, in the part Projects.</p>
+<dl><dt>Name of the project</dt><dd>A short name, 1 to 40 letters, digits, hyphens, dots or underscores. You cannot change it later.</dd>
+<dt>Repository on GitHub, as owner/name</dt><dd>For example example/project. The agents' GitHub account must have access to it.</dd>
+<dt>Your password, to confirm</dt><dd>Your own password. The board checks it before it changes anything.</dd></dl>
+<p class="help-after"><strong>After you submit:</strong> you are the owner of the new project. Choose it in the menu at the top of the page. Its autopilot is off. Set its work branch and turn its autopilot on in its Settings. The page cannot remove a project.</p>
+<p class="help-who"><strong>Who:</strong> Owner, from the first project of the board.</p>
+</section>
