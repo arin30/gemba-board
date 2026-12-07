@@ -46,7 +46,7 @@ We will move the board's pages to React with the Atlassian components. We will m
 
 ### Structure
 
-- The React code is in a new folder, `main-gemba/ui/`. It uses React 18.3.1, TypeScript, Vite and the `@atlaskit/*` packages. Each version is exact in the lock file.
+- The React code is in a new folder, `ui/`. It uses React 18.3.1, TypeScript, Vite and the `@atlaskit/*` packages. Each version is exact in the lock file.
 - The board (FastAPI) keeps each URL, the session cookie, the request-forgery token and the `Origin` check.
 - For a moved page, the board sends one small HTML document that loads the bundle. The page gets its data from a JSON API route, for example `GET /api/departments`.
 - A form on a moved page sends its data to a JSON API route. The route makes the same checks as the form route that it replaces.
@@ -65,7 +65,7 @@ We will move the board's pages to React with the Atlassian components. We will m
 
 ### Steps
 
-1. **Base and one page.** Add `main-gemba/ui/`, the build, the CI job and the bundle in the wheel. Build the page shell (top bar, side navigation, account menu) from the Atlassian page layout, with data from `GET /api/shell`. Move Departments, because it is small (47 template lines) and has no form.
+1. **Base and one page.** Add `ui/`, the build, the CI job and the bundle in the wheel. Build the page shell (top bar, side navigation, account menu) from the Atlassian page layout, with data from `GET /api/shell`. Move Departments, because it is small (47 template lines) and has no form.
 2. **Stop and measure.** See "Stopping rule".
 3. Factory floor and work item. These pages have the most forms and the data that changes most.
 4. Roadmap, history and search.
@@ -105,7 +105,7 @@ If one of these fails, we revert step 1 and keep the server pages. The cost of t
 
 ## Packages and owners
 
-Only `main-gemba` changes. The workspace owner holds the maintainer duty for it. `local-client-gemba` and `server-service-gemba` do not change.
+Only the board package changes. The owner holds the maintainer duty for it.
 
 ## Compatibility
 

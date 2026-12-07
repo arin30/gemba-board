@@ -4,10 +4,10 @@
 
 # Stage 1: build the React pages.
 FROM node:24-bookworm-slim AS pages
-WORKDIR /src/main-gemba/ui
-COPY main-gemba/ui/package.json main-gemba/ui/package-lock.json ./
+WORKDIR /src/ui
+COPY ui/package.json ui/package-lock.json ./
 RUN npm ci --ignore-scripts
-COPY main-gemba/ui ./
+COPY ui ./
 RUN npm run build
 
 # Stage 2: the board.
@@ -19,10 +19,10 @@ RUN apt-get update \
  && useradd --create-home --uid 1000 gemba \
  && install -d -o gemba -g gemba -m 700 /data
 WORKDIR /src
-COPY constraints.txt ./
-COPY main-gemba ./main-gemba
-COPY --from=pages /src/main-gemba/ui/dist ./main-gemba/ui/dist
-RUN pip install --no-cache-dir -c constraints.txt ./main-gemba
+COPY constraints.txt pyproject.toml ./
+COPY gemba ./gemba
+COPY --from=pages /src/gemba/pages/dist ./gemba/pages/dist
+RUN pip install --no-cache-dir -c constraints.txt .
 USER gemba
 ENV GEMBA_DATA=/data
 VOLUME /data

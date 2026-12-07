@@ -1,0 +1,15 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "agent": {
+    "small": {
+      "description": "Small, checkable tasks for the free models (gemba/agents/agent_host/free-model). It may only read its own empty folder: the free models refuse a request with no tool at all.",
+      "mode": "primary",
+      "permission": {"*": "deny", "read": "allow", "external_directory": "deny"}
+    },
+    "lead": {
+      "description": "The factory lead of the board's chat (gemba-session chat). It reads and searches the files that its folder links to, and it changes nothing.",
+      "mode": "primary",
+      "permission": {"*": "deny", "read": "allow", "grep": "allow", "glob": "allow", "list": "allow", "external_directory": "deny"}
+    }
+  }
+}

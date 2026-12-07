@@ -17,7 +17,7 @@ What we will do, and the options we did not take.
 
 ## Packages and owners
 
-Which of `main-gemba`, `local-client-gemba` and `server-service-gemba` change, and which owners agreed.
+Which shelves of the repository change (see docs/README.md), and which owners agreed.
 
 ## Compatibility
 

@@ -1,0 +1,34 @@
+# Where things live
+
+The repository is laid out like a library: one subject for each folder, and the name of the folder tells the
+subject. [Decision record 0003](decisions/0003-repository-layout.md) gives the rules. A change that moves a folder
+changes its line in this table.
+
+| Folder | What it holds |
+| --- | --- |
+| `gemba/` | The board: one Python package. `cli.py` is the command `gemba`, and `jobs.py` runs the scheduled jobs. |
+| `gemba/work/` | The work items and their records: the ledger, the workflow, the roadmap and the protected journal. |
+| `gemba/accounts/` | Accounts, roles, passkeys, the first-run set-up and the administrator command `gemba-admin`. |
+| `gemba/agents/` | The autopilot, the choice of models, the factory lead, the Factory QA Agent, the limits and the nodes. |
+| `gemba/agents/agent_host/` | The files for a machine that runs agent sessions: the session script, one file for each agent tool (`harnesses/`) and one file for each repository host (`forges/`). |
+| `gemba/notices/` | The notices to a phone and the alerts of the factory. |
+| `gemba/measures/` | The measures and charts, and the feeds that read GitHub and SonarCloud. |
+| `gemba/pages/` | The web application: the routes (`web.py`), the data of each page, and the server templates (`templates/`). The built React pages go to `dist/`, which git does not hold. |
+| `gemba/vault/` | The optional vault: signed receipts of each edit on a second machine. |
+| `ui/` | The source of the React pages. `npm run build` builds them into `gemba/pages/dist`. |
+| `tests/` | The Python tests. `tests/gemba/<folder>/` tests `gemba/<folder>/`, and `tests/tools/` tests `tools/`. |
+| `docs/` | The guides, loose in the folder, and the decision records in `decisions/`. |
+| `deploy/` | The scripts for the optional vault machine. `Dockerfile` and `docker-compose.yml` stay at the root, where Docker looks. |
+| `tools/` | The checks that CI runs: the complexity limits (`quality/`), the export check and the check of protected records. |
+| `.github/` | The files that GitHub reads: the contributing guide, the security policy and the workflow. |
+
+## Guides
+
+- [Quick start on one computer](quick-start.md)
+- [Run the agents on a second machine](nodes.md)
+- [Accounts and roles](roles.md)
+- [The vault, an optional second machine](vault.md)
+- [How the factory works](autopilot-factory.md)
+- [Compatibility of versions](compatibility.md)
+- [Add an agent tool](../gemba/agents/agent_host/harnesses/README.md)
+- [Add a repository host](../gemba/agents/agent_host/forges/README.md)

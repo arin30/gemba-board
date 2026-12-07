@@ -35,9 +35,9 @@ docker compose up
 Without Docker (Python 3.11 or later, Node.js 20.19 or later, `git`, `tmux`):
 
 ```sh
-(cd main-gemba/ui && npm ci --ignore-scripts && npm run build)
+(cd ui && npm ci --ignore-scripts && npm run build)
 python3 -m venv .venv
-.venv/bin/pip install -c constraints.txt ./main-gemba
+.venv/bin/pip install -c constraints.txt .
 .venv/bin/gemba serve
 ```
 
@@ -53,9 +53,12 @@ second machine.
 
 ## Parts of the repository
 
-- `main-gemba/`: the board. A Python package (FastAPI, SQLite) with React pages in `main-gemba/ui/`.
-- `main-gemba/agent_host/`: the files for a machine that runs agent sessions. `gemba-session` starts and reads the sessions.
-- `client/statusline`: a status line for Claude Code that records the use of the plan.
+- `gemba/`: the board. A Python package (FastAPI, SQLite). [docs/README.md](docs/README.md) tells where each thing lives.
+- `ui/`: the React pages of the board.
+- `gemba/agents/agent_host/`: the files for a machine that runs agent sessions. `gemba-session` starts and reads the sessions.
+- `tests/`: the tests, in folders with the names of the code that they test.
+- `deploy/`: the scripts for the optional vault machine.
+- `tools/`: the checks that CI runs.
 - `docs/`: the guides, the decision records and the description of how the agents work.
 
 ## Guides
@@ -63,9 +66,9 @@ second machine.
 - [Quick start on one computer](docs/quick-start.md)
 - [Run the agents on a second machine](docs/nodes.md)
 - [Accounts and roles](docs/roles.md)
-- [Add a repository host](main-gemba/agent_host/forges/README.md)
+- [Add a repository host](gemba/agents/agent_host/forges/README.md)
 - [The vault, an optional second machine](docs/vault.md)
-- [Add an agent tool](main-gemba/agent_host/harnesses/README.md)
+- [Add an agent tool](gemba/agents/agent_host/harnesses/README.md)
 - [How the factory works](docs/autopilot-factory.md)
 
 ## Build and test
@@ -73,13 +76,13 @@ second machine.
 You need Python 3.11 or later, Node.js 20.19 or later, `git`, `openssl` and GnuPG.
 
 ```sh
-(cd main-gemba/ui && npm ci --ignore-scripts && npm run build)
+(cd ui && npm ci --ignore-scripts && npm run build)
 python3 -m venv .venv
-.venv/bin/pip install -c constraints.txt -e ./main-gemba -r requirements-test.txt
-.venv/bin/python -m pytest -q -n auto main-gemba tests
+.venv/bin/pip install -c constraints.txt -e . -r requirements-test.txt
+.venv/bin/python -m pytest -q -n auto
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the rules of a change and [SECURITY.md](SECURITY.md) to report a
+See [CONTRIBUTING.md](.github/CONTRIBUTING.md) for the rules of a change and [SECURITY.md](.github/SECURITY.md) to report a
 security problem.
 
 ## Licence

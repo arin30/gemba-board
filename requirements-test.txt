@@ -1,6 +1,5 @@
-# The test tools and the packages they bring, pinned. Both suites install it:
-#   status line:  pip install -r requirements-test.txt
-#   V2:  pip install -c constraints.txt -e ./main-gemba -e ./local-client-gemba -e ./server-service-gemba -r requirements-test.txt
+# The test tools and the packages they bring, pinned:
+#   pip install -c constraints.txt -e . -r requirements-test.txt
 pytest==9.2.0
 iniconfig==2.3.1
 packaging==26.3

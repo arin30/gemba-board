@@ -1,5 +1,5 @@
 # Ruff finds errors only. It does not format the code and it has no style rules.
-exclude = ["main-gemba/ui"]
+exclude = ["ui"]
 
 [lint]
 # F: pyflakes (unused names, undefined names). E9: syntax errors.
@@ -7,7 +7,7 @@ select = ["F", "E9"]
 
 [lint.per-file-ignores]
 # Old findings. Repair each file, then remove its line. Do not add a line.
-"main-gemba/test_autopilot.py" = ["F841"]        # one unused local variable
-"main-gemba/test_board_shell.py" = ["F401", "F841"]  # one unused import, one unused local variable
-"main-gemba/test_project_console.py" = ["F841"]  # one unused local variable
-"main-gemba/test_quality.py" = ["F401"]          # one unused import
+"tests/gemba/agents/test_autopilot.py" = ["F841"]        # one unused local variable
+"tests/gemba/pages/test_board_shell.py" = ["F401", "F841"]  # one unused import, one unused local variable
+"tests/gemba/pages/test_project_console.py" = ["F841"]  # one unused local variable
+"tests/gemba/measures/test_quality.py" = ["F401"]          # one unused import

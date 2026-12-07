@@ -15,8 +15,8 @@ Do these steps on the node, as the user that runs the agents.
 3. Install the board package, and link the session script:
 
    ```sh
-   pip install ./main-gemba
-   sudo ln -s "$(python3 -c 'import gemba_main,os;print(os.path.dirname(gemba_main.__file__))')/agent_host/gemba-session" /usr/local/sbin/gemba-session
+   pip install .
+   sudo ln -s "$(python3 -c 'from gemba.agents import nodes; print(nodes.LOCAL_SESSION_COMMAND)')" /usr/local/sbin/gemba-session
    ```
 
    Use a link and not a copy. The script reads other files from its own folder.

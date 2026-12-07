@@ -21,7 +21,7 @@ import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 BASELINE = ROOT / "tools" / "quality" / "baseline.txt"
-SOURCE_FOLDERS = ["main-gemba", "tools", "client"]
+SOURCE_FOLDERS = ["gemba", "tools"]
 SKIPPED_FOLDERS = {"node_modules", "ui", ".venv"}
 
 # The largest value that is allowed for each rule.

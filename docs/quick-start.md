@@ -16,9 +16,9 @@ With Docker you need only Docker for the board. The Docker image does not contai
 ```sh
 git clone https://github.com/itigges22/gemba-board
 cd gemba-board
-(cd main-gemba/ui && npm ci --ignore-scripts && npm run build)
+(cd ui && npm ci --ignore-scripts && npm run build)
 python3 -m venv .venv
-.venv/bin/pip install -c constraints.txt ./main-gemba
+.venv/bin/pip install -c constraints.txt .
 .venv/bin/gemba serve
 ```
 
@@ -38,7 +38,7 @@ The command prints the address of the board and a set-up code.
 An agent reports its work to the board through a small plugin. Register it one time for each tool that you use:
 
 ```sh
-main-gemba/agent_host/gemba-session install-plugin claude
+gemba/agents/agent_host/gemba-session install-plugin claude
 ```
 
 Use `codex`, `agy` or `opencode` in place of `claude` for the other tools. The Departments page shows each tool
@@ -77,5 +77,5 @@ holds no text of the item. Set your phone in Settings, in the part "Phones".
 
 - [Run the agents on a second machine](nodes.md)
 - [Accounts and roles](roles.md)
-- [Add an agent tool](../main-gemba/agent_host/harnesses/README.md)
+- [Add an agent tool](../gemba/agents/agent_host/harnesses/README.md)
 - [How the factory works](autopilot-factory.md)

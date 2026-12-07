@@ -11,5 +11,5 @@ build/
 *.gpg
 .env
 /recovery/
-main-gemba/ui/node_modules/
-main-gemba/ui/dist/
+ui/node_modules/
+gemba/pages/dist/

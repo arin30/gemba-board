@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gemba-board"
+version = "0.1.0a1"
+requires-python = ">=3.11"
+description = "Gemba Board: a web board that runs AI coding agents against a repository"
+license = "Apache-2.0"
+dependencies = ["fastapi==0.162.0", "starlette==1.10.0", "uvicorn==0.54.0", "Jinja2==3.1.6", "python-multipart==0.0.33", "casbin==1.43.0", "pydantic==2.14.3"]
+
+[project.scripts]
+gemba = "gemba.cli:main"
+gemba-admin = "gemba.accounts.manage:main"
+
+[tool.setuptools]
+# gemba/pages/dist is the page bundle that "npm run build" makes from ui/. It is not in git, and the wheel build
+# stops without it.
+packages = ["gemba", "gemba.accounts", "gemba.agents", "gemba.agents.agent_host", "gemba.measures", "gemba.notices",
+            "gemba.pages", "gemba.pages.templates", "gemba.pages.dist", "gemba.pages.dist.assets", "gemba.vault", "gemba.work"]
+
+[tool.setuptools.package-data]
+"gemba.pages.templates" = ["*.html", "*.css", "*.js"]
+# The files for a machine that runs agent sessions. The board runs them itself when no node has the role "agents".
+"gemba.agents.agent_host" = ["*", "harnesses/*", "forges/*"]
+"gemba.pages.dist" = ["index.html"]
+"gemba.pages.dist.assets" = ["*.js", "*.css"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -32,24 +32,24 @@ jobs:
         with:
           version: '0.13.7'
           enable-cache: false
-      # The board's React pages (main-gemba/ui). The board package does not install without the built
+      # The board's React pages (ui). The board package does not install without the built
       # pages, and the build stops when the page script is above its size limit.
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
         with:
           node-version: '24.22.3'
       - name: pages
-        working-directory: main-gemba/ui
+        working-directory: ui
         run: npm ci --ignore-scripts && npm run check && npm run build
       - name: install
         run: |
           uv venv --seed --python ${{ matrix.python-version }} .venv
-          .venv/bin/pip install -c constraints.txt -e ./main-gemba -r requirements-test.txt
+          .venv/bin/pip install -c constraints.txt -e . -r requirements-test.txt
       - name: test
         # The native GPG tests are opt-in locally; CI runs them.
         env:
           GEMBA_NATIVE_GPG_TEST: '1'
         # The second folder holds the test of the Claude Code status line in client/.
-        run: gpg --version | head -1 && .venv/bin/python -m pytest -q -n auto main-gemba tests
+        run: gpg --version | head -1 && .venv/bin/python -m pytest -q -n auto
 
   # Stops new errors and new functions above the complexity limits. CONTRIBUTING.md gives the limits.
   quality:
@@ -71,4 +71,4 @@ jobs:
       - name: complexity limits
         run: .venv/bin/python tools/quality/check.py
       - name: test of the check
-        run: .venv/bin/python -m pytest -q tools/quality
+        run: .venv/bin/python -m pytest -q tests/tools/test_quality_check.py

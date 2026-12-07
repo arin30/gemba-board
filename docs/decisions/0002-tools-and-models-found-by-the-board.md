@@ -8,7 +8,7 @@
 
 - **Tool**: a coding agent program that the board starts on the agent host. Today: Claude Code, Codex, Antigravity and OpenCode. OpenCode runs the paid models of its OpenCode Go plan as a tool. Its free models run only the factory chat and small tasks (owner, 2026-11-29).
 - **Agent host**: the computer or container where the tools run. The board reaches it only through the session script.
-- **Session script**: `main-gemba/agent_host/gemba-session`. It is the only entry of the board into the agent host.
+- **Session script**: `gemba/agents/agent_host/gemba-session`. It is the only entry of the board into the agent host.
 - **Effort**: the reasoning effort of a model, such as low, high or xhigh. More effort gives a better answer and uses more of the plan.
 - **Kind of work**: plan, small build, build, large build or review. "Build" alone is the build of normal size.
 - **Artificial Analysis**: an independent company that measures models (https://artificialanalysis.ai). Its Intelligence Index is one score for each model. Its data also gives the cost to run that index for each model and effort.
@@ -83,7 +83,7 @@ Options that we did not take:
 
 ## Packages and owners
 
-Only `main-gemba` and `main-gemba/agent_host` change. The owner is the workspace owner.
+Only the board package and `gemba/agents/agent_host` change. The owner is the workspace owner.
 
 ## Compatibility
 

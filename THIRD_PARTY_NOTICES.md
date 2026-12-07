@@ -4,7 +4,7 @@ This file lists work from other projects that this repository includes.
 
 ## Atlassian Design System icons
 
-The Gemba board (`main-gemba/templates/navigation.html` and `main-gemba/templates/board.js`) includes the
+The Gemba board (`gemba/pages/templates/navigation.html` and `gemba/pages/templates/board.js`) includes the
 path data of icons from the `@atlaskit/icon` package, version 38.2.0.
 
 - Copyright 2019 Atlassian Pty Ltd
