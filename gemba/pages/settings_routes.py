@@ -37,25 +37,48 @@ def settings_address(request:Request):
     """The Settings page has the address /operations: the links of other pages and each save go there."""
     return RedirectResponse("/operations",303)
 
-@router.get("/api/operations",response_model=page_api.Operations)
-def api_operations(request:Request):
-    """What the Settings page shows. This route reads the records; operations_page.py makes each part of the page
-    and gives a form only to a reader who may use it."""
-    board=request.app.state.board
-    project=request.state.project
-    who=board.actor(request,"read")
+def phone_rows(board):
+    """The phone of each account that gets notices, without its token."""
+    with closing(board.ledger._connect()) as db, db:
+        return [[name,p["server"],p["topic"]] for name,p in notice_sender.ntfy_accounts(db)[0].items()]
+
+def settings_parts(board,project,who,projects):
+    """The parts of the Settings page in the order of the page: each group, and in a group the part that the
+    reader uses most. operations_page.py makes each part and gives a form only to a reader who may use it."""
     roles=[{"role":d["role"],"slots":d["slots"]} for d in board.workflow.floor(project)]
     with closing(board.ledger._connect()) as db:
         limit={"ceiling":usage_limit.usage_ceiling(db),"warning":usage_limit.usage_warning(db)}
         node_rows=nodes.nodes(db)
         limit_values=limits.all_values(db,project)
-    with closing(board.ledger._connect()) as db, db:
-        phone_rows=[[name,p["server"],p["topic"]] for name,p in notice_sender.ntfy_accounts(db)[0].items()]
     grants,changes=board.access.project_grants(project)
-    settings=settings_overview.overview(board.ledger,project,board.primary,roles,limit,board.workflow.roster(project),
-                                        grants,changes,who,board.access.allows(who,project,"operate"))
     can_operate,can_tune=board.editable(who,project,"operate"),board.editable(who,project,"tune")
+    settings=settings_overview.overview(board.ledger,project,board.primary,roles,limit,board.workflow.roster(project),
+                                        grants,changes,who,can_operate)
     delegated=[r["role"] for r in roles if board.access.delegated(who,project,r["role"])] if can_tune else []
+    # Some settings are for the whole board. Their forms are on the first project only.
+    whole_board=project==board.primary and can_operate
+    return [
+        operations_page.usage_limit(settings["workspace"],limit,whole_board),
+        operations_page.limits(limit_values,limits.KEYS,can_operate),
+        operations_page.notices(settings["notices"],can_tune),
+        operations_page.exception_escalation(settings["escalation"],who,can_operate),
+        operations_page.access(settings["access"],board.access.active_roles(),
+                               board.access.unassigned_actions() if can_operate else [],can_operate),
+        operations_page.departments(settings["departments"],delegated,can_operate),
+        operations_page.models(board.autopilot.models(),board.autopilot.tool_titles(),can_operate),
+        operations_page.keys(sonar_key.state(settings_overview.recorded(board.ledger,project,[sonar_key.COMMAND])),
+                             board.autopilot.target(project)[0],can_operate),
+        operations_page.phones(phone_rows(board) if can_operate else [],whole_board),
+        operations_page.nodes(node_rows,nodes.authorized_line(board.root) if can_operate else "",whole_board),
+        operations_page.projects([[p,board.autopilot.target(p)[0]] for p in projects],board.primary,whole_board),
+    ]
+
+@router.get("/api/operations",response_model=page_api.Operations)
+def api_operations(request:Request):
+    """What the Settings page shows."""
+    board=request.app.state.board
+    project=request.state.project
+    who=board.actor(request,"read")
     auto=board.autopilot.settings(project)
     saved=request.query_params.get("saved","")
     undo=setting_undo(board.ledger,project,who,saved)
@@ -66,26 +89,8 @@ def api_operations(request:Request):
         "autopilot_on":bool(auto["enabled"]),"agents_limit":auto["max_sessions"],
         "agents_working":sum(s["state"]=="working" for s in board.autopilot.sessions(project)),
         "repository":board.autopilot.target(project)[0],"work_branch":auto["branch"],
-        "autopilot_forms":operations_page.autopilot_forms(auto) if can_operate else [],
-        # The parts in the order of the page: each group, and in a group the part that the reader uses most.
-        "parts":[
-            operations_page.usage_limit(settings["workspace"],limit,project==board.primary and can_operate),
-            operations_page.limits(limit_values,limits.KEYS,can_operate),
-            operations_page.notices(settings["notices"],can_tune),
-            operations_page.exception_escalation(settings["escalation"],who,can_operate),
-            operations_page.access(settings["access"],board.access.active_roles(),
-                                   board.access.unassigned_actions() if board.access.allows(who,project,"operate") else [],
-                                   can_operate),
-            operations_page.departments(settings["departments"],delegated,can_operate),
-            operations_page.models(board.autopilot.models(),board.autopilot.tool_titles(),can_operate),
-            operations_page.keys(sonar_key.state(settings_overview.recorded(board.ledger,project,[sonar_key.COMMAND])),
-                                 board.autopilot.target(project)[0],can_operate),
-            operations_page.phones(phone_rows if can_operate else [],project==board.primary and can_operate),
-            operations_page.nodes(node_rows,nodes.authorized_line(board.root) if can_operate else "",
-                                  project==board.primary and can_operate),
-            operations_page.projects([[p,board.autopilot.target(p)[0]] for p in request.state.projects],board.primary,
-                                     project==board.primary and can_operate),
-        ]}
+        "autopilot_forms":operations_page.autopilot_forms(auto) if board.editable(who,project,"operate") else [],
+        "parts":settings_parts(board,project,who,request.state.projects)}
 
 def confirm_step(message,button):
     """The answer to a high-impact form that arrives without its confirmation. The page shows the message and a

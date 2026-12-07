@@ -182,7 +182,6 @@ gemba/vault/vault_catalog.py::seal cyclomatic
 gemba/vault/vault_receiver.py::receive cyclomatic
 gemba/pages/settings_routes.py::add_project cyclomatic
 gemba/pages/work_view.py::agent_panel cyclomatic
-gemba/pages/settings_routes.py::api_operations cyclomatic
 gemba/pages/measures_routes.py::api_quality cyclomatic
 gemba/pages/work_routes.py::complete cyclomatic
 gemba/pages/settings_routes.py::grant_access cyclomatic
