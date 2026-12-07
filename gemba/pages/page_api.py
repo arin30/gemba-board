@@ -108,6 +108,7 @@ class SessionRow(BaseModel):
     name: str  # the name of the session on the agent host
     stage: str  # plan, build or review
     tool: str
+    model: str  # the model and the effort that the board chose, or the words that the tool runs its usual model
     state: str  # for example "Working" or "Needs you · no answer", with the reason when one exists
     open: bool  # False when the session stopped or closed
     started: str

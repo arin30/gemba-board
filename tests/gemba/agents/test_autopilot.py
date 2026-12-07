@@ -2072,6 +2072,8 @@ def test_a_session_starts_with_the_model_that_the_board_chose_for_its_tool_and_k
     assert keys == ["the-key"]
     assert host.calls == [("start", f"gf-{first['id']}-plan", "codex"), ("start", f"gf-{second['id']}-plan", "agy")]
     assert host.models == {f"gf-{first['id']}-plan": ("sun-9.1", "max"), f"gf-{second['id']}-plan": (None, None)}
+    # The board keeps the model of each session, and the Agents page shows it.
+    assert [(row["model"], row["effort"]) for row in reversed(autopilot.sessions("P"))] == [("sun-9.1", "max"), ("", "")]
 
     def read_fails(key):
         raise model_choice.ReadError("Artificial Analysis refused the key")

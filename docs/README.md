@@ -13,7 +13,7 @@ changes its line in this table.
 | `gemba/agents/agent_host/` | The files for a machine that runs agent sessions: the session script, one file for each agent tool (`harnesses/`) and one file for each repository host (`forges/`). |
 | `gemba/notices/` | The notices to a phone and the alerts of the factory. |
 | `gemba/measures/` | The measures and charts, and the feeds that read GitHub and SonarCloud. |
-| `gemba/pages/` | The web application: the routes (`web.py`), the data of each page, and the server templates (`templates/`). The built React pages go to `dist/`, which git does not hold. |
+| `gemba/pages/` | The web application. `web.py` makes the application and holds the routes that are not moved yet. Each moved group of routes has its own file: `account_routes.py` (set-up, sign-in, passkeys, personal settings) and `settings_routes.py` (the Settings page). `board.py` holds what the route files share. The other files make the data of each page, and `templates/` holds the server templates. The built React pages go to `dist/`, which git does not hold. |
 | `gemba/vault/` | The optional vault: signed receipts of each edit on a second machine. |
 | `ui/` | The source of the React pages. `npm run build` builds them into `gemba/pages/dist`. |
 | `tests/` | The Python tests. `tests/gemba/<folder>/` tests `gemba/<folder>/`, and `tests/tools/` tests `tools/`. |

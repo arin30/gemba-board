@@ -182,14 +182,14 @@ gemba/vault/vault_catalog.py::seal cyclomatic
 gemba/vault/vault_receiver.py::receive cyclomatic
 gemba/pages/web.py::create_app cognitive
 gemba/pages/web.py::create_app length
-gemba/pages/web.py::create_app.add_project cyclomatic
+gemba/pages/settings_routes.py::add_project cyclomatic
 gemba/pages/web.py::create_app.agent_panel cyclomatic
 gemba/pages/web.py::create_app.api_floor cyclomatic
-gemba/pages/web.py::create_app.api_operations cyclomatic
+gemba/pages/settings_routes.py::api_operations cyclomatic
 gemba/pages/web.py::create_app.api_quality cyclomatic
 gemba/pages/web.py::create_app.api_work_item cyclomatic
 gemba/pages/web.py::create_app.complete cyclomatic
-gemba/pages/web.py::create_app.grant_access cyclomatic
+gemba/pages/settings_routes.py::grant_access cyclomatic
 gemba/pages/web.py::create_app.item_decisions cyclomatic
 gemba/pages/web.py::create_app.my_actions cyclomatic
 gemba/pages/web.py::create_app.refused_at_boundary cyclomatic

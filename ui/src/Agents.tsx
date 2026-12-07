@@ -35,11 +35,12 @@ export default function Agents({ data }: { data: api.Agents }) {
           <Text>No session yet. The autopilot starts a session when an item is ready.</Text>
         ) : (
           <Table
-            head={["Item", "Stage", "Tool", "State", "Started", "Last change", "Session"]}
+            head={["Item", "Stage", "Tool", "Model", "State", "Started", "Last change", "Session"]}
             rows={data.sessions.map((session) => [
               <WorkLink id={session.work_id} />,
               session.stage,
               session.tool,
+              session.model,
               <Lozenge appearance={session.open ? "inprogress" : "default"}>{session.state}</Lozenge>,
               session.started,
               session.changed,

@@ -1,9 +1,9 @@
-"""What the Settings page shows (GET /api/operations in web.py, ui/src/Settings.tsx).
+"""What the Settings page shows (GET /api/operations in settings_routes.py, ui/src/Settings.tsx).
 
 The page has a short list of groups, and it shows one group at a time. A group has parts. A part tells what is in
 force now, each setting with its present value, the forms that the reader may use, and its records. The forms send
-to the form routes in web.py. The `id` of a part is the place that other pages link to, as in /operations#settings-departments.
-Each function gets the records that web.py read, and the things that the reader may do: `can_operate` (the owner)
+to the form routes in settings_routes.py. The `id` of a part is the place that other pages link to, as in /operations#settings-departments.
+Each function gets the records that settings_routes.py read, and the things that the reader may do: `can_operate` (the owner)
 and `can_tune` (a maintainer)."""
 from gemba.agents import model_choice
 from gemba.measures import sonar_key
@@ -317,7 +317,7 @@ def nodes(rows, authorized_line, can_operate):
 
 def projects(rows, primary, can_add):
     """The projects that the reader can open, each with its repository. A project is one repository that the
-    agents work in. The owner adds a project from the primary project (web.py, add_project)."""
+    agents work in. The owner adds a project from the primary project (settings_routes.py, add_project)."""
     return part(
         "settings-projects", "Advanced", "Projects", now=f"{len(rows)} on this board",
         notes=[not can_add and f"The owner adds a project from the {primary} project."],

@@ -6,9 +6,10 @@ SESSIONS_SHOWN = 100
 
 def sessions(db, project, shown):
     """The newest sessions of the project, open and closed. `shown` makes a recorded time into the reader's time."""
-    rows = db.execute("SELECT work_id,name,purpose,tool,state,reason,started_at,updated_at FROM agent_sessions "
+    rows = db.execute("SELECT work_id,name,purpose,tool,model,effort,state,reason,started_at,updated_at FROM agent_sessions "
                       "WHERE project=? ORDER BY id DESC LIMIT ?", (project, SESSIONS_SHOWN))
     return [{"work_id": r["work_id"], "name": r["name"], "stage": r["purpose"], "tool": r["tool"],
+             "model": " ".join(filter(None, (r["model"], r["effort"]))) or "The usual model of the tool",
              "state": r["state"].replace("_", " ").capitalize() + (f" · {r['reason']}" if r["reason"] else ""),
              "open": r["state"] not in ("stopped", "closed"), "started": shown(r["started_at"]), "changed": shown(r["updated_at"])}
             for r in rows]

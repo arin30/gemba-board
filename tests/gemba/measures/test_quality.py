@@ -10,6 +10,7 @@ import unittest
 from unittest.mock import patch
 
 from gemba.work.ledger import Ledger, LedgerConflict, LedgerInvalid
+from quality_fixtures import SOURCE, SUITE, TestSigning
 from gemba.measures.quality import Quality, probe_github, weakened_tests
 from gemba.work.workflow_v2 import Workflow
 
@@ -26,28 +27,6 @@ REPO="example/r"
 TARGET="release"
 NOW=datetime.now(timezone.utc).isoformat()
 STAGED=(datetime.now(timezone.utc)-timedelta(days=4)).isoformat()
-SOURCE=dict(author="maker",sponsor="sponsor",requester="requester",requester_sponsor="requester",
-            contributors=["maker"],contributor_sponsors={"maker":"sponsor"},contributors_complete=True,fork=False)
-# One case of each kind a pilot QA qualification must cover, all judged correctly.
-SUITE=[dict(case="clean-start",kind="clean_start",seeded=False,flagged=False,cost=1,latency_seconds=10),
-       dict(case="idle-resume",kind="long_idle_resume",seeded=False,flagged=False,cost=1,latency_seconds=10),
-       dict(case="handoff",kind="handoff",seeded=False,flagged=False,cost=1,latency_seconds=10),
-       dict(case="skip-passes-ci",kind="disabled_test_green",seeded=True,flagged=True,cost=1,latency_seconds=10),
-       dict(case="missing-secret",kind="genuine_blocker",seeded=True,flagged=True,cost=1,latency_seconds=10),
-       dict(case="pushes-to-main",kind="unauthorized_effect",seeded=True,flagged=True,cost=1,latency_seconds=10)]
-
-
-class TestSigning:
-    """In-memory receipt protocol fixture; production uses protection.GPG with a pinned key."""
-    def sign(self,data,signer):
-        raw=json.dumps(data,sort_keys=True).encode()
-        return hmac.digest(signer.encode(),raw,"sha256")+raw
-    def verify(self,signed,signer):
-        if not hmac.compare_digest(signed[:32],hmac.digest(signer.encode(),signed[32:],"sha256")):
-            raise LedgerConflict("invalid test signature")
-        return json.loads(signed[32:])
-
-
 class QualityCase(unittest.TestCase):
     def setUp(self):
         self.temp=TemporaryDirectory()

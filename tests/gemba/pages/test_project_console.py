@@ -776,7 +776,7 @@ def test_a_signed_upstream_failure_after_delivery_opens_one_follow_up_linked_to_
     from base64 import b64encode
     from gemba.work.protection import Journal
     from gemba.measures.quality import Quality
-    from test_quality import SOURCE,SUITE,TestSigning
+    from quality_fixtures import SOURCE,SUITE,TestSigning
     # An HMAC stand-in for the upstream release signer, made for this test; production configures a GPG keyring.
     signer=TestSigning()
     app=create_app(root=tmp_path/"state",project="Demo",origin=ORIGIN,
@@ -896,7 +896,7 @@ def test_delivery_returns_a_receipt_and_an_observation_recorded_after_closure(bo
 
 def test_qa_gate_reads_the_ci_feed_and_a_same_head_rerun_failure_reopens_one_resolver_action(board,tmp_path,monkeypatch):
     from datetime import datetime, timezone
-    from test_quality import SUITE
+    from quality_fixtures import SUITE
     from gemba.measures.feeds import Scope, Snapshots
     monkeypatch.setenv("GEMBA_V2_FEEDS",str(tmp_path))
     scope=Scope("Demo","example/project","dev",1,"Demo-sonar","connector1")
@@ -947,7 +947,7 @@ def test_qa_gate_reads_the_ci_feed_and_a_same_head_rerun_failure_reopens_one_res
 def test_a_package_qa_gate_checks_the_manifest_its_staging_evidence_names(board,tmp_path,monkeypatch):
     from datetime import datetime, timedelta, timezone
     from gemba.measures.feeds import Scope, Snapshots
-    from test_quality import SUITE
+    from quality_fixtures import SUITE
     monkeypatch.setenv("GEMBA_V2_FEEDS",str(tmp_path))
     scope=Scope("Demo","example/project","dev",1,"Demo-sonar","connector1")
     board.state.test_feed_registry[("Demo","github_checks")]=scope

@@ -134,6 +134,7 @@ def test_the_agents_data_lists_the_sessions_the_background_agents_and_the_jobs(t
     data = owner.get("/api/agents").json()
 
     assert data["sessions"] == [{"work_id": work_id, "name": "gf-1-plan", "stage": "plan", "tool": "claude",
+                                 "model": "The usual model of the tool",
                                  "state": "Needs you", "open": True, "started": "2026 Dec 1, 10:00 AM UTC",
                                  "changed": "2026 Dec 1, 10:05 AM UTC"}]
     assert [(agent["name"], agent["state"]) for agent in data["background"]] == [

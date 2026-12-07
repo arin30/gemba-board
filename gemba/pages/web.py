@@ -1,5 +1,4 @@
 """V2 operator board. This entry point never imports a V1 app, collector, timer, or chat hook."""
-from functools import partial
 import hashlib
 import html
 from contextlib import closing, contextmanager
@@ -11,7 +10,7 @@ import sqlite3
 import textwrap
 import time
 from pathlib import Path
-from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+from urllib.parse import urlencode, urlsplit
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exception_handlers import http_exception_handler
@@ -20,22 +19,19 @@ from fastapi.templating import Jinja2Templates
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.staticfiles import StaticFiles
-from gemba.accounts.access import (DENSITIES, DEVICE_SECONDS, THEMES, Access, PolicyError, password_hash, time_zones, valid_csrf)
+from gemba.accounts.access import (Access, PolicyError, valid_csrf)
 from gemba.work.ledger import (PLAN_FIELDS, TRIAGE_DECISIONS, Ledger, LedgerConflict, LedgerInvalid, LedgerNotFound, _identifier, identity, receipt)
 from gemba.measures.measures import new_findings_chart
 from gemba.work.roadmap import ZOOMS as ROADMAP_ZOOMS, roadmap
 from gemba.work import improvement
-from gemba.agents.autopilot import DEPARTMENTS, SIZE_REQUEST, Autopilot, Host, HostError, agent_host, is_proposal
+from gemba.agents.autopilot import DEPARTMENTS, SIZE_REQUEST, Autopilot, Host, agent_host, is_proposal
 from gemba.agents.factory_chat import FactoryChat
 from gemba.work.direction import DOING, stages, standing
 from gemba.work.workflow_v2 import Workflow
 from gemba.work.protection import Journal
 from gemba.measures.quality import Quality
-from gemba.notices import notices as notice_sender
-from gemba.agents import settings as limits
 from gemba.pages import agents_page, chat_format, work_item
-from gemba.agents import factory_qa, nodes
-from gemba.accounts import first_run
+from gemba.agents import factory_qa
 from gemba.work.personal import is_personal, revise
 from gemba.pages.help_search import CONTENTS as HELP_CONTENTS, best_sections
 from gemba.work.ledger import command_authorizer
@@ -44,16 +40,15 @@ from gemba.measures.feeds import Scope, read_snapshot, scope_status
 from gemba.measures.upstream import public_id, upstream_link
 from gemba.measures.operator_measures import findings_view, live_ranking, waiting_work
 from gemba.work import escalation
-from gemba.measures import factory_measures, sonar_key
-from gemba.pages import measure_pages, operations_page, page_api, quality_page, settings_overview
-from gemba.agents import model_choice, usage_limit
-from gemba.notices import notice_escalation
-from gemba.accounts import passkey
+from gemba.measures import factory_measures
+from gemba.pages import measure_pages, page_api, quality_page, settings_overview
+from gemba.pages import account_routes, settings_routes
+from gemba.pages.board import Board
+from gemba.pages.saved import SAVES, setting_undo
 
 TEMPLATES=Jinja2Templates(directory=str(Path(__file__).with_name("templates")))
 # The board's one script. Every page works without it; it only adds conveniences.
 BOARD_SCRIPT=(Path(__file__).with_name("templates")/"board.js").read_text()
-PASSKEY_SCRIPT=(Path(__file__).with_name("templates")/"passkey.js").read_text()
 # A visitor opens these paths before the sign-in: the sign-in page, its script and the two steps of a passkey sign-in.
 SIGN_IN_PATHS=("/login","/login/passkey.js","/login/challenge","/login/passkey","/setup")
 # The built React pages: one document and its script and style files. `npm run build` in ui/ makes them, and the
@@ -91,24 +86,7 @@ COOKIE="__Host-gemba_v2"
 DEVICE_COOKIE="__Host-gemba_v2_device"
 AREAS=("QA","Factory flow","Usage")
 # The largest department WIP limit the board accepts; far above any real department, inside the SQLite range.
-MAX_SLOTS=1000
 RECEIPT_HELD="This command is awaiting independent protection. Retry the same request; do not enter it again."
-
-# A save with no work item to name returns with ?saved=<name>; the page then shows "Saved: <receipt>" (AF-008).
-# Only these fixed receipts are shown, so a link cannot make the board claim a save it did not make up.
-SAVES = {
-    "grant": "access granted", "revoke": "access revoked",
-    "password-reset": "password set", "role": "role saved",
-    "drain": "agent taken out of service", "usage-ceiling": "usage ceiling", "limits": "limits",
-    "escalation": "exception escalation",
-    "notices": "notification and escalation settings",
-    "autopilot": "autopilot settings", "model-key": "key of Artificial Analysis", "sonar-key": "Sonar key, sent to GitHub", "model-scores": "lowest scores and highest costs of the models",
-    "project": "project added; choose it in the menu",
-    "node": "node", "node-removed": "node removed", "node-tested": "the node answers",
-    "phone": "phone", "phone-removed": "phone removed",
-    "preferences": "personal settings",
-    "passkeys": "passkeys",
-}
 
 # A triage move the receipt can undo (F-27): between Needs triage and one of these, either way, when it changed only
 # the state. Ready is an approval, and a to-do, a duplicate or Later (with its date) carries more than its state, so
@@ -118,69 +96,6 @@ UNDOABLE_TRIAGE = {"discovery", "backlog", "declined"}
 def undoable(before, after):
     return {before, after} - {"needs_triage"} <= UNDOABLE_TRIAGE and "needs_triage" in (before, after) and before != after
 
-# A setting save the receipt can undo (F-27), by receipt name: its form, its recorded command and the value in force
-# before the first recorded change.
-UNDOABLE_SETTINGS = {
-    "usage-ceiling": ("/operations/usage-ceiling", "set_usage_ceiling",
-                      {"percent": usage_limit.USAGE_CEILING_DEFAULT, "warning": usage_limit.USAGE_WARNING_DEFAULT}),
-    "notices": ("/operations/notices", notice_escalation.COMMAND, notice_escalation.DEFAULT),
-    "escalation": ("/operations/escalation", escalation.COMMAND, {"direct_to": None}),
-}
-# How the receipt names a value its Undo restores. A field without a label is sent but not named.
-UNDO_LABELS = {"percent": "usage ceiling (percent)", "warning": "usage warning (percent)",
-               "backup": "backup ping", "ack_minutes": "acknowledgement deadline (minutes)",
-               "route": "exception route", "theme": "theme", "density": "density", "timezone": "time zone"}
-
-def undo_fields(saved, value, who):
-    """The fields a setting's own form takes to set a recorded value again, or None when that form cannot set it
-    exactly."""
-    if saved == "escalation":
-        # The form sends exceptions to the person saving it or through Planning; it cannot name anyone else.
-        if value["direct_to"] not in (None, who):
-            return None
-        return {"route": "planning" if value["direct_to"] is None else "direct"}
-    return value
-
-def undo_text(value):
-    """A form field's value as the form sends it: a checkbox as on or off, nothing as an empty field."""
-    if value is True:
-        return "on"
-    if value is False:
-        return "off"
-    return "" if value is None else str(value)
-
-def undo_form(route, name, fields, latest_fields):
-    """The receipt's Undo: the form fields as text. Its button names each value that differs from now; when the
-    form cannot express the value now in force (`latest_fields` is None), it names all."""
-    fields = {key: undo_text(value) for key, value in fields.items()}
-    latest_fields = latest_fields or {}
-    named = [key for key in fields if key in UNDO_LABELS
-             and (key not in latest_fields or fields[key] != undo_text(latest_fields[key]))]
-    shown = lambda key: (fields[key] or "off").replace("\n", ", ")
-    return dict(name=name, route=route, fields=fields,
-                before="; ".join(f"{UNDO_LABELS[key]} {shown(key)}" for key in named))
-
-def value_before(events, default):
-    """The value of a setting in force before its latest recorded change (the last of `events`)."""
-    return events[-2]["payload"] if len(events) > 1 else default
-
-def setting_undo(ledger, project, who, saved):
-    """The Undo for a setting this person just saved: the values recorded before their change, to send back through
-    the same form, so its role check and validation apply again. The values come from the ledger, never the link, and
-    only the person who made the latest change is offered it."""
-    if saved not in UNDOABLE_SETTINGS:
-        return None
-    route, command, default = UNDOABLE_SETTINGS[saved]
-    events = settings_overview.recorded(ledger, project, [command])
-    if not events or events[-1]["actor"] != who:
-        return None
-    latest = events[-1]["payload"]
-    before = value_before(events, default)
-    fields, latest_fields = undo_fields(saved, before, who), undo_fields(saved, latest, who)
-    if fields is None or fields == latest_fields:
-        return None
-    return undo_form(route, saved, fields, latest_fields)
-
 def work_in_view(records, view, who):
     """The work records that a view of the Work page lists: "triage", "completed" or "actions"."""
     if view == "triage":
@@ -188,13 +103,6 @@ def work_in_view(records, view, who):
     if view == "completed":
         return [r for r in records if r["kind"] == "todo" and r["owner"] == who and r["state"] == "done"]
     return [r for r in records if r["owner"] == who and r["state"] not in ("done", "declined", "duplicate")]
-
-def redirect_saved(url, name):
-    """The 303 after a save: back to `url`, which then shows the receipt SAVES[name]."""
-    parts = urlsplit(url)
-    query = [(k, v) for k, v in parse_qsl(parts.query) if k != "saved"]
-    query.append(("saved", name))
-    return RedirectResponse(urlunsplit(parts._replace(query=urlencode(query))), 303)
 
 def protection_status(ledger,project):
     """The agents that work now, and the records that the board saved but the vault has not yet acknowledged."""
@@ -572,186 +480,6 @@ def create_app(*, root, project, origin, feed_resolver=None, upstream_crypto=Non
     @app.get("/favicon.ico")
     def favicon():
         return Response(status_code=204)
-
-    @app.get("/login")
-    def login_page(request:Request):
-        if first_run.needed(access): return RedirectResponse("/setup",303)
-        return page(request,"Sign in","login")
-
-    # ---- The first run: a board with no account shows the set-up page in place of the sign-in page (first_run.py). ----
-
-    @app.get("/setup")
-    def setup_page(request:Request):
-        if not first_run.needed(access): return RedirectResponse("/login",303)
-        return page(request,"Set up the board","setup",project_name=primary,fields={})
-
-    @app.post("/setup")
-    async def setup(request:Request):
-        if not first_run.needed(access): raise HTTPException(403,"This board is set up. Sign in.")
-        fields={name:str(value) for name,value in (await request.form()).items()}
-        try:
-            name=await run_in_threadpool(partial(first_run.create_owner,root=root,access=access,workflow=workflow,
-                                                 autopilot=autopilot,project=primary,form=fields))
-        except (ValueError,LedgerInvalid) as problem:
-            response=page(request,"Set up the board","setup",project_name=primary,error=str(problem),
-                          fields={k:v for k,v in fields.items() if k in ("name","repository","branch")})
-            response.status_code=400
-            return response
-        token=await run_in_threadpool(access.login,name,fields["password"],request.client.host if request.client else "local",None)
-        return signed_in(request,token)
-
-    @app.post("/login")
-    async def login(request:Request):
-        f=await request.form()
-        name,pw=str(f.get("name","")),str(f.get("password",""))
-        if len(name)>128 or len(pw)>1024: raise HTTPException(401,"Sign-in failed")
-        device=request.cookies.get(device_cookie)
-        token=await run_in_threadpool(access.login,name,pw,request.client.host if request.client else "local",device)
-        response=signed_in(request,token) if token else None
-        if not response:
-            response=page(request,"Sign in","login",error="Sign-in failed. Check the account and password, or retry later.")
-            response.status_code=401
-            return response
-        # A remembered browser gets its own count of wrong passwords. Only a correct password gives that, not a passkey.
-        name=access.session(token)["name"]  # the stored spelling of the name, not the typed one
-        response.set_cookie(device_cookie,access.remember_device(name,device),httponly=True,secure=secure,
-                            samesite="strict",path="/",max_age=DEVICE_SECONDS)
-        return response
-
-    def signed_in(request,token):
-        """The answer to a good sign-in: the browser gets its session and goes to the board.
-        Returns None, and closes the session, when the account can open no project."""
-        if not visible_projects(access.session(token)["name"]):
-            access.logout(token)
-            return None
-        response=RedirectResponse("/",303)
-        response.set_cookie(session_cookie,token,httponly=True,secure=secure,samesite="strict",path="/",max_age=28800)
-        return response
-
-    # ---- Passkeys: a sign-in without a password. passkey.js asks the browser, passkey.py checks the answer. ----
-
-    @app.get("/login/passkey.js")
-    def passkey_script():
-        return Response(PASSKEY_SCRIPT,media_type="text/javascript")
-
-    @app.post("/login/challenge")
-    def passkey_challenge():
-        return JSONResponse({"challenge":access.passkey_challenge()})
-
-    @app.post("/login/passkey")
-    async def passkey_login(request:Request):
-        form=await request.form()
-        token=await run_in_threadpool(passkey_token,*(str(form.get(field,"")) for field in ("id","client_data","authenticator_data","signature")))
-        response=signed_in(request,token) if token else None
-        if not response:
-            raise HTTPException(401,"Sign-in failed")
-        return response
-
-    def passkey_token(credential,client_data,authenticator_data,signature):
-        """The session token for a good passkey answer, or None. Each argument is text that the browser sent."""
-        recorded=access.passkey(credential)
-        if not recorded:
-            return None
-        try:
-            challenge,count=passkey.checked_sign_in(recorded["public_key"],origin,passkey.decoded(client_data),
-                                                    passkey.decoded(authenticator_data),passkey.decoded(signature))
-        except ValueError:
-            return None
-        return access.passkey_session(credential,challenge,count)
-
-    @app.post("/personal-settings/passkey")
-    async def add_passkey(request:Request):
-        who=actor(request,"own_action")
-        form=await request.form()
-        if not valid_csrf(str(form.get("csrf","")),request.state.session["csrf"]):
-            raise HTTPException(403,"Form expired")
-        # A passkey signs in for as long as it stays on the board, so a session alone must not be enough to add one.
-        if not await password_confirms(request,who,str(form.get("password",""))):
-            raise HTTPException(403,"Your password did not confirm the new passkey. Enter it again, or retry later.")
-        try:
-            # The browser's record of the request must name this board and the purpose "make a passkey".
-            challenge=passkey.signed_challenge(passkey.decoded(str(form.get("client_data",""))),"webauthn.create",origin)
-            public_key=passkey.decoded(str(form.get("public_key","")))
-            if not await run_in_threadpool(passkey.usable_key,public_key):
-                raise ValueError("The browser sent a key that the board cannot use.")
-            # The board takes the key from the browser of a person who gave the password. It does not ask the maker
-            # of the device to vouch for it.
-            access.add_passkey(who,str(form.get("label","")),str(form.get("id","")),public_key,challenge)
-        except ValueError as refused:
-            raise HTTPException(400,str(refused))
-        return redirect_saved("/personal-settings","passkeys")
-
-    @app.post("/personal-settings/passkey/remove")
-    async def remove_passkey(request:Request):
-        who=actor(request,"own_action")
-        form=await request.form()
-        if not valid_csrf(str(form.get("csrf","")),request.state.session["csrf"]):
-            raise HTTPException(403,"Form expired")
-        access.remove_passkey(who,str(form.get("id","")))
-        return redirect_saved("/personal-settings","passkeys")
-
-    @app.post("/project")
-    async def switch_project(request:Request):
-        actor(request,"read")
-        form=await request.form()
-        target=str(form.get("project",""))
-        if target not in request.state.projects:
-            raise HTTPException(403,"Access denied")
-        if not access.select_project(request.cookies[session_cookie],str(form.get("csrf","")),request.state.project,target):
-            raise HTTPException(403,"Form expired")
-        return RedirectResponse("/",303)
-
-    @app.get("/personal-settings")
-    def personal_settings(request:Request):
-        actor(request,"own_action")
-        return react_page(request)
-
-    @app.get("/api/personal-settings",response_model=page_api.PersonalSettings)
-    def api_personal_settings(request:Request):
-        who=actor(request,"own_action")
-        chosen=access.personal_settings(who)
-        saved=request.query_params.get("saved")
-        # A save's receipt offers to put back the choices it replaced (F-27).
-        current={key:chosen[key] for key in ("theme","density","timezone")}
-        before=undo_form("/personal-settings","preferences",chosen["previous"],current) if saved=="preferences" and chosen["previous"] not in (None,current) else None
-        return {"csrf":request.state.session["csrf"],"saved":SAVES[saved] if saved in ("preferences","passkeys") else None,
-                "passkeys":[{"label":key["label"],"added":settings_overview.utc(key["added_s"]),
-                             "remove":work_item.form("Remove passkey","/personal-settings/passkey/remove",[work_item.hidden("id",key["id"])])}
-                            for key in access.passkeys(who)],
-                # passkey.js gives these two values to the browser when it makes a passkey. The browser reads the hex text as base64url.
-                "user":who,"passkey_user":hashlib.sha256(who.encode()).hexdigest()[:32],
-                "changed":settings_overview.utc(chosen["changed_s"]) if chosen["changed_s"] else None,
-                "form":work_item.form("Save personal settings","/personal-settings",[
-                    work_item.choice("theme","Theme",THEMES.items(),chosen["theme"]),
-                    work_item.choice("density","Density",DENSITIES.items(),chosen["density"]),
-                    work_item.choice("timezone","Time zone",[(zone,zone) for zone in time_zones()],chosen["timezone"]),
-                ],help="help-personal-settings"),
-                "undo":before and work_item.form("Undo",before["route"],[work_item.hidden(k,v) for k,v in before["fields"].items()],
-                                                 button=f"Undo · back to {before['before']}")}
-
-    @app.post("/personal-settings")
-    async def save_personal_settings(request:Request):
-        # A person's own display choice is not project work, so like a project switch it records no ledger command.
-        who=actor(request,"own_action")
-        form=await request.form()
-        if not valid_csrf(str(form.get("csrf","")),request.state.session["csrf"]):
-            raise HTTPException(403,"Form expired")
-        theme,density,zone=str(form.get("theme","")),str(form.get("density","")),str(form.get("timezone",""))
-        try:
-            access.set_personal_settings(who,theme,density,zone)
-        except ValueError as refused:
-            raise HTTPException(400,str(refused))
-        return redirect_saved("/personal-settings","preferences")
-
-    @app.post("/logout")
-    async def logout(request:Request):
-        form=await request.form()
-        if not valid_csrf(str(form.get("csrf","")),request.state.session["csrf"]):
-            raise HTTPException(403,"Form expired")
-        access.logout(request.cookies[session_cookie])
-        response=RedirectResponse("/login",303)
-        response.delete_cookie(session_cookie,path="/",secure=secure,httponly=True,samesite="strict")
-        return response
 
     def owner_steps(project,actions):
         """What the owner does to close each open action, so My actions shows it in one line with its buttons:
@@ -1645,95 +1373,6 @@ def create_app(*, root, project, origin, feed_resolver=None, upstream_crypto=Non
                 "autopilot_on":bool(settings["enabled"]),"total":settings["max_sessions"],
                 "can_change":editable(who,project,"tune"),"csrf":shell(request)["csrf"],"key":secrets.token_urlsafe(20)}
 
-    @app.get("/operations")
-    def ops(request:Request):
-        return react_page(request)
-
-    @app.get("/settings")
-    def settings_address(request:Request):
-        """The Settings page has the address /operations: the links of other pages and each save go there."""
-        return RedirectResponse("/operations",303)
-
-    @app.get("/api/operations",response_model=page_api.Operations)
-    def api_operations(request:Request):
-        """What the Settings page shows. This route reads the records; operations_page.py makes each part of the page
-        and gives a form only to a reader who may use it."""
-        project=request.state.project
-        who=actor(request,"read")
-        roles=[{"role":d["role"],"slots":d["slots"]} for d in workflow.floor(project)]
-        with closing(ledger._connect()) as db:
-            limit={"ceiling":usage_limit.usage_ceiling(db),"warning":usage_limit.usage_warning(db)}
-            node_rows=nodes.nodes(db)
-            limit_values=limits.all_values(db,project)
-        with closing(ledger._connect()) as db, db:
-            phone_rows=[[name,p["server"],p["topic"]] for name,p in notice_sender.ntfy_accounts(db)[0].items()]
-        grants,changes=access.project_grants(project)
-        settings=settings_overview.overview(ledger,project,primary,roles,limit,workflow.roster(project),
-                                            grants,changes,who,access.allows(who,project,"operate"))
-        can_operate,can_tune=editable(who,project,"operate"),editable(who,project,"tune")
-        delegated=[r["role"] for r in roles if access.delegated(who,project,r["role"])] if can_tune else []
-        auto=autopilot.settings(project)
-        saved=request.query_params.get("saved","")
-        undo=setting_undo(ledger,project,who,saved)
-        return {
-            "csrf":request.state.session["csrf"],"saved":SAVES.get(saved),
-            "undo":undo and work_item.form("Undo",undo["route"],[work_item.hidden(k,v) for k,v in undo["fields"].items()],
-                                           button=f"Undo · back to {undo['before']}"),
-            "autopilot_on":bool(auto["enabled"]),"agents_limit":auto["max_sessions"],
-            "agents_working":sum(s["state"]=="working" for s in autopilot.sessions(project)),
-            "repository":autopilot.target(project)[0],"work_branch":auto["branch"],
-            "autopilot_forms":operations_page.autopilot_forms(auto) if can_operate else [],
-            # The parts in the order of the page: each group, and in a group the part that the reader uses most.
-            "parts":[
-                operations_page.usage_limit(settings["workspace"],limit,project==primary and can_operate),
-                operations_page.limits(limit_values,limits.KEYS,can_operate),
-                operations_page.notices(settings["notices"],can_tune),
-                operations_page.exception_escalation(settings["escalation"],who,can_operate),
-                operations_page.access(settings["access"],access.active_roles(),
-                                       access.unassigned_actions() if access.allows(who,project,"operate") else [],
-                                       can_operate),
-                operations_page.departments(settings["departments"],delegated,can_operate),
-                operations_page.models(autopilot.models(),autopilot.tool_titles(),can_operate),
-                operations_page.keys(sonar_key.state(settings_overview.recorded(ledger,project,[sonar_key.COMMAND])),
-                                     autopilot.target(project)[0],can_operate),
-                operations_page.phones(phone_rows if can_operate else [],project==primary and can_operate),
-                operations_page.nodes(node_rows,nodes.authorized_line(root) if can_operate else "",
-                                      project==primary and can_operate),
-                operations_page.projects([[p,autopilot.target(p)[0]] for p in request.state.projects],primary,
-                                         project==primary and can_operate),
-            ]}
-
-    def confirm_step(message,button):
-        """The answer to a high-impact form that arrives without its confirmation. The page shows the message and a
-        button with this label; the button sends the form again with confirm=yes."""
-        return JSONResponse({"detail":message,"confirm":button},428)
-
-    async def unconfirmed(request,permission):
-        """True when a high-impact form arrives without its confirmation. The route then shows the confirmation step
-        before write_form, so the step prepares no receipt and changes nothing."""
-        who=actor(request,permission)
-        form=await request.form()
-        return editable(who,request.state.project,permission) and form.get("confirm")!="yes"
-
-    # Access changes live in access.sqlite with their own history, so like a personal setting they record no ledger
-    # command and need no work-mode receipt. The owner confirms each one with their password.
-    async def access_form(request):
-        """The project owner and their access form, after the same checks as every other board write."""
-        who=actor(request,"operate")
-        form=await request.form()
-        session=request.state.session
-        if session["project"]!=request.state.project or not valid_csrf(str(form.get("csrf","")),session["csrf"]):
-            raise HTTPException(403,"Form expired")
-        return who,form
-
-    async def owner_unconfirmed(request,who,form):
-        """Why the owner's reason and password do not confirm the change, or an empty string when they do."""
-        if not str(form.get("reason","")).strip():
-            return "Give a reason for the access change."
-        if not await password_confirms(request,who,str(form.get("owner_password",""))):
-            return "Your password did not confirm the change. Enter it again, or retry later."
-        return ""
-
     async def password_confirms(request,who,password):
         """True when this is the password of the signed-in account. The sign-in limiter counts each wrong password."""
         peer=request.client.host if request.client else "local"
@@ -1741,247 +1380,6 @@ def create_app(*, root, project, origin, feed_resolver=None, upstream_crypto=Non
         if token:
             access.logout(token)
         return bool(token)
-
-    @app.post("/operations/access/grant")
-    async def grant_access(request:Request):
-        """The owner grants an account a role here, or changes it. A password invites a new account."""
-        project=request.state.project
-        who,form=await access_form(request)
-        name,role=str(form.get("name","")).strip(),str(form.get("role",""))
-        days,password=str(form.get("days","")).strip(),str(form.get("password",""))
-        if not 1<=len(name)<=128:
-            problem="Enter an account name of 1 to 128 characters."
-        elif days and not (days.isdigit() and 1<=int(days)<=3650):
-            problem="Enter the days until the grant expires, 1 to 3650. Only an owner grant may have no expiry."
-        elif password and len(password)<12:
-            problem="Use at least 12 characters for the new account's password."
-        else:
-            problem=await owner_unconfirmed(request,who,form)
-        if problem:
-            raise HTTPException(400,problem)
-        until_s=int(time.time())+int(days)*86400 if days else None
-        try:
-            access.enroll(name,password_hash(password) if password else None,project,role,until_s,
-                          str(form["reason"]).strip(),actor=who)
-        except ValueError as refused:
-            raise HTTPException(400,str(refused))
-        return redirect_saved("/operations#settings-access","grant")
-
-    @app.post("/operations/access/password")
-    async def reset_access_password(request:Request):
-        """The owner sets a new password for an account of this project. The account's sessions and passkeys end."""
-        who,form=await access_form(request)
-        name,password=str(form.get("name","")),str(form.get("password",""))
-        problem=await owner_unconfirmed(request,who,form)
-        if not problem and name not in {g["name"] for g in access.project_grants(request.state.project)[0]}:
-            problem="No account of this project has this name."
-        if not problem and not 12<=len(password)<=1024:
-            problem="Use a password of 12 characters or more."
-        if problem:
-            raise HTTPException(400,problem)
-        access.reset_password(name,password_hash(password))
-        return redirect_saved("/operations#settings-access","password-reset")
-
-    @app.post("/operations/access/role")
-    async def change_role(request:Request):
-        """The owner changes the actions of one role. The change applies to each project of the board."""
-        who,form=await access_form(request)
-        problem=await owner_unconfirmed(request,who,form)
-        if problem:
-            raise HTTPException(400,problem)
-        roles=access.active_roles()
-        role=str(form.get("role",""))
-        if role not in roles:
-            raise HTTPException(400,"Select a role.")
-        actions=[a.strip() for a in str(form.get("actions","")).split(",") if a.strip()]
-        try:
-            access.change_policy(roles|{role:actions},access.active_policy_version(),who,str(form["reason"]).strip(),"active")
-        except ValueError as refused:
-            raise HTTPException(400,str(refused))
-        return redirect_saved("/operations#settings-access","role")
-
-    @app.post("/operations/access/revoke")
-    async def revoke_access(request:Request):
-        project=request.state.project
-        who,form=await access_form(request)
-        name=str(form.get("name",""))
-        problem=await owner_unconfirmed(request,who,form)
-        if problem:
-            raise HTTPException(400,problem)
-        try:
-            access.revoke(name,project,str(form["reason"]).strip(),actor=who)
-        except ValueError as refused:
-            raise HTTPException(400,str(refused))
-        return redirect_saved("/operations#settings-access","revoke")
-
-    @app.post("/operations/project")
-    async def add_project(request:Request):
-        """The owner connects one more repository to the factory as a new project, and becomes its owner. The
-        owner's password confirms it. The ledger records the command in the new project."""
-        who=actor(request,"operate")
-        form=await request.form()
-        session=request.state.session
-        if session["project"]!=request.state.project or not valid_csrf(str(form.get("csrf","")),session["csrf"]):
-            raise HTTPException(403,"Form expired")
-        if request.state.project!=primary or not editable(who,primary,"operate"):
-            raise HTTPException(403,f"Only the owner adds a project, from the {primary} project")
-        name,repository=str(form.get("name","")).strip(),str(form.get("repository","")).strip()
-        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,39}",name):
-            raise HTTPException(400,"Give the project a name of 1 to 40 letters, digits, hyphens, dots or underscores.")
-        # The same form that the agent host accepts (gemba/agents/agent_host/gemba-session).
-        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9_][A-Za-z0-9_.-]*",repository) or len(repository)>140:
-            raise HTTPException(400,"Give the repository as GitHub names it, for example example/project.")
-        if not await password_confirms(request,who,str(form.get("owner_password",""))):
-            raise HTTPException(400,"Your password did not confirm the change. Enter it again, or retry later.")
-        try: registered=workflow.grant(name)["repos"]
-        except LedgerConflict: registered=None  # no project has this name
-        if registered not in (None,[repository]):
-            raise HTTPException(409,f"A project with the name {name} exists. Choose another name.")
-        # The same key makes a second send of the same form safe: the ledger answers it with the first result.
-        workflow.register_project(name,who,"add-project",revision=1,steward=who,repos=[repository],hosts=[])
-        access.enroll(who,None,name,"owner",reason="Added the project on the board",actor=who)
-        return redirect_saved("/operations#settings-projects","project")
-
-    # ---- Nodes: the machines that run the agent sessions (nodes.py). One list holds for all projects. ----
-
-    async def node_form(request):
-        """The owner and the form of a change to the nodes or the phones. One list of each holds for all projects,
-        so they are set from the primary project."""
-        who,f=await write_form(request,"operate")
-        if request.state.project!=primary:
-            raise HTTPException(403,f"Set this from the {primary} project")
-        return who,f
-
-    @app.post("/operations/nodes/add")
-    async def add_node(request:Request):
-        who,f=await node_form(request)
-        try: port=int(str(f.get("port","22")))
-        except ValueError: raise HTTPException(400,"The SSH port is a number from 1 to 65535.")
-        try:
-            nodes.add_node(ledger,primary,who,str(f.get("key","")),str(f.get("name","")).strip(),
-                           str(f.get("target","")).strip(),["agents"],port)
-        except LedgerInvalid as exc: raise HTTPException(400,str(exc))
-        return redirect_saved("/operations#settings-nodes","node")
-
-    @app.post("/operations/nodes/remove")
-    async def remove_node(request:Request):
-        who,f=await node_form(request)
-        try: nodes.remove_node(ledger,primary,who,str(f.get("key","")),str(f.get("name","")))
-        except LedgerInvalid as exc: raise HTTPException(400,str(exc))
-        return redirect_saved("/operations#settings-nodes","node-removed")
-
-    @app.post("/operations/nodes/test")
-    async def test_node(request:Request):
-        """Ask the node's session script for its list of sessions. The first test accepts the node's host key."""
-        _,f=await node_form(request)
-        with closing(ledger._connect()) as db:
-            node=next((n for n in nodes.nodes(db) if n["name"]==str(f.get("name",""))),None)
-        if node is None: raise HTTPException(400,"No node has this name.")
-        try: await run_in_threadpool(app.state.node_host(nodes.ssh_command(root,node,first_contact=True)).list)
-        except (OSError,HostError) as exc:
-            raise HTTPException(409,f"The board could not reach the node: {exc}")
-        return redirect_saved("/operations#settings-nodes","node-tested")
-
-    @app.post("/operations/notices/set")
-    async def set_phone(request:Request):
-        who,f=await node_form(request)
-        try:
-            notice_sender.set_phone(ledger,primary,who,str(f.get("key","")),*(str(f.get(name,"")).strip()
-                                    for name in ("account","server","topic","token")))
-        except LedgerInvalid as exc: raise HTTPException(400,str(exc))
-        return redirect_saved("/operations#settings-phones","phone")
-
-    @app.post("/operations/notices/remove")
-    async def remove_phone(request:Request):
-        who,f=await node_form(request)
-        try: notice_sender.remove_phone(ledger,primary,who,str(f.get("key","")),str(f.get("account","")))
-        except LedgerInvalid as exc: raise HTTPException(400,str(exc))
-        return redirect_saved("/operations#settings-phones","phone-removed")
-
-    @app.post("/operations/usage-ceiling")
-    async def usage_ceiling(request:Request):
-        project=request.state.project
-        who,f=await write_form(request,"operate")
-        # One ceiling covers every project, so it is set from the primary project.
-        if project!=primary:
-            raise HTTPException(403,f"Set the usage ceiling from the {primary} project")
-        try: percent,warning=int(str(f.get("percent",""))),int(str(f.get("warning","")))
-        except ValueError: raise HTTPException(400,"Enter whole percents from 1 to 100.")
-        try: usage_limit.set_usage_ceiling(ledger,project,who,str(f.get("key","")),percent,warning)
-        except LedgerInvalid as exc: raise HTTPException(400,str(exc))
-        return redirect_saved("/operations#settings-workspace","usage-ceiling")
-
-    @app.post("/operations/limits")
-    async def save_limits(request:Request):
-        """The owner changes the limits of the autopilot for this project (settings.py)."""
-        who,f=await write_form(request,"operate")
-        try: values={key:int(str(f.get(key,""))) for key in limits.DEFAULTS}
-        except ValueError: raise HTTPException(400,"Give a whole number for each limit.")
-        try: limits.set_values(ledger,request.state.project,who,str(f.get("key","")),values)
-        except LedgerInvalid as exc: raise HTTPException(400,str(exc))
-        return redirect_saved("/operations#settings-limits","limits")
-
-    @app.post("/operations/escalation")
-    async def escalation_route(request:Request):
-        """PRD 101: department exceptions go through Planning unless an owner has them come to them directly."""
-        project=request.state.project
-        who,f=await write_form(request,"operate")
-        escalation.record(ledger,project,who,str(f.get("key","")),direct=f.get("route")=="direct")
-        return redirect_saved("/operations#settings-escalation","escalation")
-
-    @app.post("/operations/autopilot")
-    async def autopilot_settings(request:Request):
-        """The owner turns autopilot on or off, sets how many agent sessions may work at once, sets the work
-        branch of the project's repository, and writes the plan that the Factory floor shows."""
-        project=request.state.project
-        who,f=await write_form(request,"operate")
-        try: count=int(str(f.get("max_sessions","")))
-        except ValueError: raise HTTPException(400,"Enter a whole number of sessions.")
-        on=f.get("enabled")=="on"
-        if on and not autopilot.target(project)[0]:
-            raise HTTPException(400,"This project has no repository, so the agents have no place to build. "
-                                    "Give the project a repository first.")
-        plan=str(f["plan"]).strip() if "plan" in f else None  # a form with no plan field keeps the plan
-        try: autopilot.save_settings(project,who,str(f.get("key","")),on,count,str(f.get("branch","")).strip() or None,plan)
-        except ValueError as exc: raise HTTPException(400,str(exc))
-        return redirect_saved("/operations#autopilot","autopilot")
-
-    @app.post("/operations/models/key")
-    async def model_key(request:Request):
-        """The owner saves the key of Artificial Analysis for this installation, or removes it with an empty field.
-        The field is `api_key`, because `key` is the command key of each form."""
-        who,f=await write_form(request,"operate")
-        try: autopilot.save_model_key(request.state.project,who,str(f.get("key","")),str(f.get("api_key","")).strip())
-        except ValueError as exc: raise HTTPException(400,str(exc))
-        return redirect_saved("/operations#settings-models","model-key")
-
-    @app.post("/operations/keys/sonar")
-    async def sonar_key_replace(request:Request):
-        """The owner enters a new key of SonarQube Cloud. The board checks it and sends it to GitHub through the agent
-        container (sonar_key.py); it keeps no copy. The field is `new_key`, because `key` is the command key."""
-        project=request.state.project
-        who,f=await write_form(request,"operate")
-        repository,new_key,expires=autopilot.target(project)[0],str(f.get("new_key","")).strip(),str(f.get("expires","")).strip()
-        try: await run_in_threadpool(sonar_key.check,repository,new_key,expires)
-        except ValueError as exc: raise HTTPException(400,str(exc))
-        try:
-            host=app.state.factory_host or agent_host(ledger,root)
-            await run_in_threadpool(sonar_key.send,ledger,project,who,str(f.get("key","")),repository,host,new_key,expires)
-        except (OSError,HostError) as exc:
-            raise HTTPException(502,f"The board could not send the key to GitHub: {exc}")
-        return redirect_saved("/operations#keys","sonar-key")
-
-    @app.post("/operations/models/scores")
-    async def model_scores(request:Request):
-        """The owner sets the two lines of each kind of work: its lowest score, in percent of the best score, and its
-        highest cost."""
-        who,f=await write_form(request,"operate")
-        try:
-            lowest={kind:int(str(f.get(kind,""))) for kind in model_choice.KINDS}
-            highest_cost={kind:int(str(f.get(f"{kind}_cost",""))) for kind in model_choice.KINDS}
-            autopilot.save_model_scores(request.state.project,who,str(f.get("key","")),lowest,highest_cost)
-        except ValueError: raise HTTPException(400,"Give each lowest score as a whole number from 1 to 100, and each highest cost as a whole number from 1 to 1000000.")
-        return redirect_saved("/operations#settings-models","model-scores")
 
     @app.post("/work/{work_id}/session")
     async def agent_session(request:Request,work_id:int):
@@ -2037,55 +1435,11 @@ def create_app(*, root, project, origin, feed_resolver=None, upstream_crypto=Non
                 yield f"event: {event}\ndata: {json.dumps(text)}\n\n"
         return StreamingResponse(stream(),media_type="text/event-stream",headers={"Cache-Control":"no-cache"})
 
-    @app.post("/operations/notices")
-    async def notice_escalation_settings(request:Request):
-        """F-52: the project maintainer sets the backup ping and the acknowledgement deadline."""
-        project=request.state.project
-        who,f=await write_form(request,"tune")
-        if f.get("backup") not in ("on","off"): raise HTTPException(400,"Choose whether a backup owner is pinged.")
-        text=str(f.get("ack_minutes","")).strip()
-        try: ack_minutes=int(text) if text else None
-        except ValueError: raise HTTPException(400,"Enter a whole number, or leave the field blank.")
-        try: notice_escalation.record(ledger,project,who,str(f.get("key","")),backup=f["backup"]=="on",
-                                      ack_minutes=ack_minutes)
-        except LedgerInvalid as exc: raise HTTPException(400,str(exc))
-        return redirect_saved("/operations#settings-notices","notices")
-
-    @app.post("/operations/department")
-    async def department_capacity(request:Request):
-        """The owner sets the size of a department with the plus and minus buttons of the Departments page. The
-        factory does not pause for it: each start of an agent run reads the size, so the new size applies to the
-        next start and changes no run that works now."""
-        project=request.state.project
-        who,f=await write_form(request,"tune")
-        role=str(f.get("role",""))
-        if role not in DEPARTMENTS.values(): raise HTTPException(400,"Choose a department of the factory.")
-        try: size=int(str(f.get("slots","")))
-        except ValueError: raise HTTPException(400,"Enter a whole number.")
-        if not 0<=size<=MAX_SLOTS: raise HTTPException(400,f"Choose a size from 0 to {MAX_SLOTS}.")
-        autopilot.set_size(project,who,str(f.get("key","")),role,size)
-        # The page sends this form with fetch and shows the new size in place, so the answer is not a redirect.
-        return {"role":role,"size":size}
-
-    @app.post("/operations/drain")
-    async def drain(request:Request):
-        """The owner drains any agent. A maintainer drains only in a department the owner delegated to them."""
-        project=request.state.project
-        who=actor(request,"tune")
-        owner=access.allows(who,project,"operate")
-        permission="operate" if owner else "tune"
-        if await unconfirmed(request,permission):
-            return confirm_step("The agent takes no new work. Work it holds finishes first. This page cannot enroll it "
-                                "again.","Take the agent out of service")
-        who,f=await write_form(request,permission)
-        agent=str(f.get("agent",""))
-        if not owner:
-            def delegated(db):
-                row=db.execute("SELECT role FROM wf_agents WHERE project=? AND agent=?",(project,agent)).fetchone()
-                # Read under the access lock the command guard holds, so a withdrawn delegation cannot slip past.
-                if not row or not access.delegated(who,project,row["role"]):
-                    raise LedgerConflict("No department delegation covers this agent")
-            require_in_command(delegated)
-        workflow.drain_agent(project,who,str(f.get("key","")),agent)
-        return redirect_saved("/operations#settings-departments","drain")
+    app.state.board=Board(root=root,primary=primary,access=access,ledger=ledger,workflow=workflow,autopilot=autopilot,
+                          actor=actor,editable=editable,write_form=write_form,require_in_command=require_in_command,
+                          password_confirms=password_confirms,react_page=react_page,page=page,
+                          visible_projects=visible_projects,origin=origin,session_cookie=session_cookie,
+                          device_cookie=device_cookie,secure=secure)
+    app.include_router(account_routes.router)
+    app.include_router(settings_routes.router)
     return app

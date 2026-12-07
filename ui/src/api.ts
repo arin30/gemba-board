@@ -98,6 +98,7 @@ export type SessionRow = {
   name: string;
   stage: string;
   tool: string;
+  model: string;
   state: string;
   open: boolean;
   started: string;

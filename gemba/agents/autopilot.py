@@ -134,7 +134,9 @@ _SESSION_COLUMNS = """(
   state TEXT NOT NULL CHECK(state IN ('working','needs_you','finished','stopped','closed')),
   reason TEXT NOT NULL DEFAULT '', since REAL NOT NULL DEFAULT 0,
   report TEXT NOT NULL DEFAULT '', report_status TEXT NOT NULL DEFAULT '', report_at REAL NOT NULL DEFAULT 0,
-  tail TEXT NOT NULL DEFAULT '', started_at TEXT NOT NULL, updated_at TEXT NOT NULL
+  tail TEXT NOT NULL DEFAULT '', started_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+  -- The model and the effort that the board chose; '' when the tool runs its usual model.
+  model TEXT NOT NULL DEFAULT '', effort TEXT NOT NULL DEFAULT ''
 )"""
 _SCHEMA = f"""
 CREATE TABLE IF NOT EXISTS autopilot_settings(
@@ -632,6 +634,9 @@ class Autopilot:
                 db.execute(f"ALTER TABLE autopilot_settings ADD COLUMN branch TEXT NOT NULL DEFAULT '{WORK_BRANCH}'")
             if "plan" not in [c[1] for c in db.execute("PRAGMA table_info(autopilot_settings)")]:
                 db.execute("ALTER TABLE autopilot_settings ADD COLUMN plan TEXT NOT NULL DEFAULT ''")
+            for column in ("model", "effort"):
+                if column not in [c[1] for c in db.execute("PRAGMA table_info(agent_sessions)")]:
+                    db.execute(f"ALTER TABLE agent_sessions ADD COLUMN {column} TEXT NOT NULL DEFAULT ''")
             if "active_at" not in [c[1] for c in db.execute("PRAGMA table_info(qa_lead)")]:
                 db.execute("ALTER TABLE qa_lead ADD COLUMN active_at REAL NOT NULL DEFAULT 0")
 
@@ -2620,16 +2625,16 @@ class Autopilot:
             old=s["tool"], branch=branch, tail=s["tail"][-4000:])
         if answer is not None:
             prompt += ANSWER.format(report=s["report"][:4000], answer=answer)
+        model, effort = self._model(tool, self._kind(project, s["purpose"], s["work_id"]))
         try:
             self.host.stop(s["name"])
-            self.host.start(s["name"], tool, prompt, repository, branch,
-                            *self._model(tool, self._kind(project, s["purpose"], s["work_id"])))
+            self.host.start(s["name"], tool, prompt, repository, branch, model, effort)
         except HostError as exc:
             print(f"{s['name']}: handover to {tool} failed: {exc}")
             self._set(s["id"], "finished", STALLED, since=host_now)
             return False
         with closing(self._db()) as db, db:
-            db.execute("UPDATE agent_sessions SET tool=? WHERE id=?", (tool, s["id"]))
+            db.execute("UPDATE agent_sessions SET tool=?,model=?,effort=? WHERE id=?", (tool, model or "", effort or "", s["id"]))
         self._set(s["id"], "working", HANDED_OVER.format(old=s["tool"]), since=host_now)
         print(f"{s['name']}: handed over from {s['tool']} to {tool}")
         return True
@@ -2679,7 +2684,7 @@ class Autopilot:
                 # shortcut: two items that cannot start hold all other starts; count the failures of each item when that happens.
                 failed = {}
                 continue
-            if self._record_start(project, purpose, w, name, tool, host_now):
+            if self._record_start(project, purpose, w, name, tool, host_now, model, effort):
                 print(f"{name}: started ({tool}{f', {model} {effort}' if model else ''})")
                 started += 1
                 free -= 1
@@ -2729,10 +2734,11 @@ class Autopilot:
                 self._hold_tool(bad, f"{name} did not start ({why})")
             return choice, model, effort
 
-    def _record_start(self, project, purpose, w, name, tool, host_now):
+    def _record_start(self, project, purpose, w, name, tool, host_now, model=None, effort=None):
         """Record the session that started. Returns False when its build item is no longer ready: the session stops."""
-        session_row = ("INSERT INTO agent_sessions(project,work_id,name,purpose,tool,state,since,started_at,updated_at) "
-                       "VALUES (?,?,?,?,?,'working',?,?,?)", (project, w["id"], name, purpose, tool, host_now, _now(), _now()))
+        session_row = ("INSERT INTO agent_sessions(project,work_id,name,purpose,tool,state,since,started_at,updated_at,"
+                       "model,effort) VALUES (?,?,?,?,?,'working',?,?,?,?,?)",
+                       (project, w["id"], name, purpose, tool, host_now, _now(), _now(), model or "", effort or ""))
         if purpose != "build":
             with closing(self._db()) as db, db:
                 db.execute(*session_row)

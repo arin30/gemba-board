@@ -1,4 +1,4 @@
-// The Personal settings page (/personal-settings). GET /api/personal-settings gives the data (web.py). The choices
+// The Personal settings page (/personal-settings). GET /api/personal-settings gives the data (account_routes.py). The choices
 // apply to the reader only, on each project. The board shows each time in the time zone that the reader chooses.
 import { useEffect } from "react";
 import Button from "@atlaskit/button/new";

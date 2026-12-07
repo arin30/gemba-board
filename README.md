@@ -20,7 +20,7 @@ not ready for real work yet. The list below shows what works now and what the fi
 | GitLab repositories | No. One file holds all calls to the repository host, so GitLab is one more file. | No |
 | Limits of the autopilot in Settings | Yes | Yes |
 | Agents on other machines through SSH | You add a node in Settings and test the connection. | Each node that you add in Settings |
-| One page for all agents: sessions, background agents and scheduled jobs | Yes | Yes, with the model and the tokens of each session |
+| One page for all agents: sessions with their models, background agents and scheduled jobs | Yes | Yes |
 | Accounts and roles on the Settings page | Yes | Yes |
 | Phone notices through ntfy, set up in Settings | Yes | Yes |
 

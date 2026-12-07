@@ -1,4 +1,4 @@
-// The Settings page, at the address /operations. GET /api/operations gives the data (web.py, api_operations).
+// The Settings page, at the address /operations. GET /api/operations gives the data (settings_routes.py, api_operations).
 // operations_page.py makes the parts and tells which forms the reader gets.
 // The page answers one question: how is the factory set up now, and where do I change it?
 // The top line tells whether the autopilot is on. The list of groups shows one group at a time. A part of a group
