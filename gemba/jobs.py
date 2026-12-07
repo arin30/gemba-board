@@ -10,6 +10,7 @@ import threading
 import time
 
 from gemba.measures import feeds
+from gemba.notices import factory_alerts
 from gemba.agents import settings
 from gemba.agents.autopilot import Autopilot, agent_host
 from gemba.work.ledger import Ledger
@@ -55,7 +56,8 @@ def _now():
 
 
 def run_job(data, origin, name, step):
-    """Run one job one time and record how it ended: "ok", or the kind and text of the failure."""
+    """Run one job one time and record how it ended: "ok", or the kind and text of the failure. A failure opens
+    one alert of the factory."""
     started = _now()
     try:
         step(data, origin)
@@ -66,6 +68,13 @@ def run_job(data, origin, name, step):
         db.execute(_SCHEMA)
         db.execute("INSERT INTO job_runs VALUES(?,?,?,?) ON CONFLICT(job) DO UPDATE SET started_at=excluded.started_at,"
                    "ended_at=excluded.ended_at,result=excluded.result", (name, started, _now(), result))
+        # One alert for a job that fails, so that the owner sees it. The alert closes when the job works again.
+        db.executescript(factory_alerts.SCHEMA)
+        if result == "ok":
+            factory_alerts.close_alert(db, f"job/{name}")
+        else:
+            factory_alerts.open_alert(db, f"job/{name}", f"The scheduled job {name} {result}. The board tries the job "
+                                                        "again at its next time. This alert closes by itself.")
     return result
 
 

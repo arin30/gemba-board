@@ -1,4 +1,4 @@
-// The Agents page. GET /api/agents gives the data (web.py, api_agents; agents_page.py).
+// The Agents page. GET /api/agents gives the data (factory_routes.py, api_agents; agents_page.py).
 // It lists each agent of the board: the work sessions, the background agents and the scheduled jobs.
 import Lozenge from "@atlaskit/lozenge";
 import { Stack, Text } from "@atlaskit/primitives/compiled";

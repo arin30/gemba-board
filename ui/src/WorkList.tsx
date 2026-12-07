@@ -1,5 +1,5 @@
 // The views "My actions", "Completed to-dos" and "New requests" of the Work page. GET /api/work gives the data
-// (web.py, api_work). My actions is where the reader answers the factory: each request is one card with its answer
+// (work_routes.py, api_work). My actions is where the reader answers the factory: each request is one card with its answer
 // controls. Each form posts to a form route of the board, and the board then sends the reader back to this page.
 import type { ReactNode } from "react";
 import Button from "@atlaskit/button/new";

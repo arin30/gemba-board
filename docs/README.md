@@ -13,10 +13,10 @@ changes its line in this table.
 | `gemba/agents/agent_host/` | The files for a machine that runs agent sessions: the session script, one file for each agent tool (`harnesses/`) and one file for each repository host (`forges/`). |
 | `gemba/notices/` | The notices to a phone and the alerts of the factory. |
 | `gemba/measures/` | The measures and charts, and the feeds that read GitHub and SonarCloud. |
-| `gemba/pages/` | The web application. `web.py` makes the application and holds the routes that are not moved yet. Each moved group of routes has its own file: `account_routes.py` (set-up, sign-in, passkeys, personal settings) and `settings_routes.py` (the Settings page). `board.py` holds what the route files share. The other files make the data of each page, and `templates/` holds the server templates. The built React pages go to `dist/`, which git does not hold. |
+| `gemba/pages/` | The web application. `web.py` makes the application. `board.py` holds what the route files share, and `boundary.py` checks each request before its route. Each group of routes has its own file: `work_routes.py` (the Factory floor, the work lists, Search and the work item, with `work_view.py` for what they show), `measures_routes.py`, `roadmap_routes.py` (Roadmap and Improvements), `factory_routes.py` (Departments, Agents, Alerts and "Talk to the factory"), `help_routes.py`, `account_routes.py` (set-up, sign-in, passkeys, personal settings), `settings_routes.py` (the Settings page) and `shell_routes.py` (what each page uses). The other files make the data of each page, and `templates/` holds the server templates. The built React pages go to `dist/`, which git does not hold. |
 | `gemba/vault/` | The optional vault: signed receipts of each edit on a second machine. |
 | `ui/` | The source of the React pages. `npm run build` builds them into `gemba/pages/dist`. |
-| `tests/` | The Python tests. `tests/gemba/<folder>/` tests `gemba/<folder>/`, and `tests/tools/` tests `tools/`. |
+| `tests/` | The Python tests. `tests/gemba/<folder>/` tests `gemba/<folder>/`, and `tests/tools/` tests `tools/`. `tests/e2e/` holds the rehearsal, which runs in Docker and not in `pytest`. |
 | `docs/` | The guides, loose in the folder, and the decision records in `decisions/`. |
 | `deploy/` | The scripts for the optional vault machine. `Dockerfile` and `docker-compose.yml` stay at the root, where Docker looks. |
 | `tools/` | The checks that CI runs: the complexity limits (`quality/`), the export check and the check of protected records. |
@@ -30,5 +30,6 @@ changes its line in this table.
 - [The vault, an optional second machine](vault.md)
 - [How the factory works](autopilot-factory.md)
 - [Compatibility of versions](compatibility.md)
+- [The rehearsal: one item from capture to merge, with no agent tool](rehearsal.md)
 - [Add an agent tool](../gemba/agents/agent_host/harnesses/README.md)
 - [Add a repository host](../gemba/agents/agent_host/forges/README.md)

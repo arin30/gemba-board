@@ -2607,11 +2607,14 @@ class Autopilot:
             result = "No new version" if after == before else f"{before} → {after}"
             self._close_alert(f"update/{tool}")
         except (HostError, ValueError, KeyError) as exc:
-            result = f"Failed: {headline(str(exc))}"
-            # An alert, not a work item: no agent can repair the agent host from the repository.
-            self._open_alert(f"update/{tool}", f"{tool.capitalize()} needs an update by hand. The board could not update "
-                                               f"this tool ({headline(str(exc))}). Update it on the computer where the "
-                                               "agents run. The board tries again each day.")
+            if str(exc) == "not supported":  # the answer of a harness whose tool has no update command (harnesses/README.md)
+                result = "The tool has no update command"
+            else:
+                result = f"Failed: {headline(str(exc))}"
+                # An alert, not a work item: no agent can repair the agent host from the repository.
+                self._open_alert(f"update/{tool}", f"{tool.capitalize()} needs an update by hand. The board could not "
+                                                   f"update this tool ({headline(str(exc))}). Update it on the computer "
+                                                   "where the agents run. The board tries again each day.")
         with closing(self._db()) as db, db:
             db.execute("INSERT INTO agent_tool_updates VALUES (?,?,?)", (tool, time.time(), result))
         print(f"{tool}: update: {result}")

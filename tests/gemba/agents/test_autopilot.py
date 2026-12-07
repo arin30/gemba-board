@@ -2418,6 +2418,23 @@ def test_each_day_the_board_updates_each_tool_that_has_no_session_on_the_screen(
     assert [w["title"] for w in ledger.list_work("P")] == ["Fix the flaky test"]
 
 
+def test_a_tool_with_no_update_command_gets_no_alert(tmp_path):
+    # The harness guide tells a harness with no update command to answer "not supported".
+    def no_update_command(tool):
+        raise HostError("not supported")
+
+    host = FakeHost()
+    host.tools_report = {"claude": dict(installed=True, version="2.1", signed_in=True)}
+    host.update = no_update_command
+    autopilot = Autopilot(Ledger(tmp_path / "work.sqlite"), host)
+    autopilot.save_settings("P", "riley", "s1", True, 2)
+
+    autopilot.tick()
+
+    assert autopilot.tools()[0]["result"] == "The tool has no update command"
+    assert open_alerts(autopilot) == []
+
+
 def test_with_the_autopilot_off_the_board_updates_no_tool(tmp_path):
     host = FakeHost()
     host.tools_report = {"claude": dict(installed=True, version="2.1", signed_in=True)}
@@ -4685,3 +4702,13 @@ def test_the_host_script_uses_the_forge_file_that_the_variable_names(tmp_path):
     assert json.loads(run("other").stdout) == {"open": [{"number": 7, "repository": "example/project"}], "published": []}
     refused = run("absent")
     assert (refused.returncode, refused.stderr) == (2, "bad forge\n")
+
+
+def test_the_host_script_takes_the_address_of_a_repository_from_the_forge_file():
+    # The script had the address of GitHub for each clone, so a board with another forge could not fetch.
+    host = Path(__file__).resolve().parents[3] / "gemba/agents/agent_host"
+    printed = subprocess.run(["bash", "-c", '. "$0"; forge_clone_url example/project', str(host / "forges/github.sh")],
+                             capture_output=True, text=True)
+
+    assert printed.stdout == "https://github.com/example/project.git\n"
+    assert "github.com" not in (host / "gemba-session").read_text()

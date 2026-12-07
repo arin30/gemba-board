@@ -25,6 +25,8 @@ COPY --from=pages /src/gemba/pages/dist ./gemba/pages/dist
 RUN pip install --no-cache-dir -c constraints.txt .
 USER gemba
 ENV GEMBA_DATA=/data
+# Without this, Python holds the lines of the scheduled jobs in a buffer, and "docker logs" does not show them.
+ENV PYTHONUNBUFFERED=1
 VOLUME /data
 EXPOSE 8080
 # 0.0.0.0 is inside the container. docker-compose.yml opens the port only to this computer.

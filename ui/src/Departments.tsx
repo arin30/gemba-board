@@ -1,4 +1,4 @@
-// The Departments page. GET /api/departments gives the data (web.py, api_departments).
+// The Departments page. GET /api/departments gives the data (factory_routes.py, api_departments).
 // The page answers one question: which team is busy, which team is short, and how many agents does each have?
 import { useState } from "react";
 import IconButton from "@atlaskit/button/icon/button";

@@ -1,5 +1,5 @@
 // The page "Factory flow" of Measures: is the factory moving, and is anything stuck?
-// GET /api/measures/flow gives the data (web.py, api_flow, and factory_measures.py). The first part of this file has
+// GET /api/measures/flow gives the data (measures_routes.py, api_flow, and factory_measures.py). The first part of this file has
 // the parts that the page "Quality" (Quality.tsx) uses too.
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";

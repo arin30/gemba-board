@@ -26,6 +26,12 @@ def test_each_run_replaces_the_last_run_of_its_job(tmp_path):
 
     jobs.run_job(tmp_path, "http://localhost:8080", "count", broken)
     assert recorded(tmp_path) == {"count": "failed: ValueError: no answer from the node"}
+    # The owner gets one alert for the job that fails. It closes when the job works again.
+    with closing(Ledger(tmp_path / "work.sqlite")._connect()) as db:
+        assert [row[0] for row in db.execute("SELECT key FROM factory_alerts WHERE closed_at IS NULL")] == ["job/count"]
+    jobs.run_job(tmp_path, "http://localhost:8080", "count", lambda data, origin: None)
+    with closing(Ledger(tmp_path / "work.sqlite")._connect()) as db:
+        assert db.execute("SELECT key FROM factory_alerts WHERE closed_at IS NULL").fetchall() == []
 
 
 def test_a_job_that_fails_does_not_stop_the_other_job_and_each_runs_again_at_its_time(tmp_path):

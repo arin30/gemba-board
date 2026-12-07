@@ -1,5 +1,5 @@
 // The "Talk to the factory" page: a chat with the factory lead. GET /api/factory/talk gives the conversation
-// (web.py, api_factory_talk). The lead's answer comes piece by piece from /factory/talk/{id}/answer. While the lead
+// (factory_routes.py, api_factory_talk). The lead's answer comes piece by piece from /factory/talk/{id}/answer. While the lead
 // is silent, the board sends "waiting" with the seconds since the lead began, and the page shows them.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";

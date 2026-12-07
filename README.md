@@ -15,7 +15,7 @@ not ready for real work yet. The list below shows what works now and what the fi
 |---|---|---|
 | Start with one command on one computer | Yes | Yes |
 | Work items, the factory floor, measures, alerts | Yes | Yes |
-| Agent sessions with Claude Code, Codex, Antigravity and OpenCode | Yes, with one adapter file for each tool. Not yet tested from start to merge in this repository. | Yes |
+| Agent sessions with Claude Code, Codex, Antigravity and OpenCode | Yes, with one adapter file for each tool. A [rehearsal](docs/rehearsal.md) with a stand-in agent runs one item from capture to merge. A run with a real tool is not yet tested in this repository. | Yes |
 | GitHub repositories | Yes | Yes |
 | GitLab repositories | No. One file holds all calls to the repository host, so GitLab is one more file. | No |
 | Limits of the autopilot in Settings | Yes | Yes |

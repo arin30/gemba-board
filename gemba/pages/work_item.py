@@ -1,4 +1,4 @@
-"""The forms and the details of the work item page (GET /api/work/{id} in web.py, ui/src/WorkItem.tsx).
+"""The forms and the details of the work item page (GET /api/work/{id} in work_routes.py, ui/src/WorkItem.tsx).
 
 The page draws each form from its description here: where it sends, its fields and its buttons. So a form has one
 place that names its fields, and the page needs one component for all the forms. Each function gets `can`: the
@@ -99,7 +99,7 @@ TRIAGE_NAMES = {
 
 
 def action_forms(item, action, who, can, step, notice):
-    """What the reader can do to close one open action. `step` is from owner_steps (web.py), and `notice` is the
+    """What the reader can do to close one open action. `step` is from owner_steps (work_view.py), and `notice` is the
     reader's notice for the action."""
     here = f"/work/{item['id']}/actions/{action['id']}"
     kind, mine = action["kind"], action["owner"] == who

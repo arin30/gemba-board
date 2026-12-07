@@ -257,7 +257,7 @@ case "$verb" in
     # files. Each step is safe to do again after a start that stopped half-way.
     export GIT_TERMINAL_PROMPT=0  # without GitHub credentials, fail at once instead of waiting for a password
     if [[ ! -d "$repo/.git" ]]; then git init -q "$repo"; fi
-    git -C "$repo" config remote.origin.url > /dev/null || git -C "$repo" remote add origin "https://github.com/$repository.git"
+    git -C "$repo" config remote.origin.url > /dev/null || git -C "$repo" remote add origin "$(forge_clone_url "$repository")"
     # The hook takes the lines that credit an AI out of each commit message, in each worktree of the checkout.
     install -m 755 "$here/commit-msg" "$repo/.git/hooks/commit-msg"
     if [[ "$name" == *-review ]]; then

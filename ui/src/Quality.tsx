@@ -1,5 +1,5 @@
 // The page "Quality" of Measures: is what the factory ships good?
-// GET /api/measures/quality gives the data (web.py, api_quality, quality_page.py and factory_measures.py).
+// GET /api/measures/quality gives the data (measures_routes.py, api_quality, quality_page.py and factory_measures.py).
 import type { ReactNode } from "react";
 import Button from "@atlaskit/button/new";
 import { Inline, Stack, Text } from "@atlaskit/primitives/compiled";

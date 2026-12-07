@@ -1,4 +1,4 @@
-"""The answers of the Measures pages "Usage" (page_api.UsageMeasures). web.py reads the data that the reader may see and gives it to these functions. They choose the words and
+"""The answers of the Measures pages "Usage" (page_api.UsageMeasures). measures_routes.py reads the data that the reader may see and gives it to these functions. They choose the words and
 the numbers of each page. They read no database."""
 from datetime import date
 

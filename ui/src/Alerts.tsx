@@ -1,4 +1,4 @@
-// The Alerts page. GET /api/alerts gives the data (web.py, api_alerts).
+// The Alerts page. GET /api/alerts gives the data (factory_routes.py, api_alerts).
 // An alert is a fault of the factory itself, for example a tool that the board could not update. It is not a work item.
 // The page also shows what the Factory QA Agent does, and whether it took each alert.
 import Lozenge from "@atlaskit/lozenge";

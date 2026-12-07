@@ -4,7 +4,7 @@ from gemba.pages import quality_page
 from gemba.measures.measures import complexity_chart, complexity_points, new_findings_chart
 from gemba.measures.operator_measures import findings_view
 from gemba.pages.settings_overview import READER_ZONE, zone
-from gemba.pages.web import TEMPLATES
+from gemba.pages.board import TEMPLATES
 
 templates = TEMPLATES.env
 

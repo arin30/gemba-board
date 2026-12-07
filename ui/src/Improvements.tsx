@@ -1,4 +1,4 @@
-// The Improvements page (/improvements). GET /api/improvements gives the data (web.py, api_improvements).
+// The Improvements page (/improvements). GET /api/improvements gives the data (roadmap_routes.py, api_improvements).
 // Each improvement is a work item that an agent proposed. Each one names the one measure that it must make lower.
 // After its change is delivered, the page shows its result and the charts of its measure before and after the change.
 import Lozenge from "@atlaskit/lozenge";

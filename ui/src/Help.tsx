@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 // The Help page, drawn as a documentation site: the topic list at the side, one topic in a column of text, a
 // search field, the list "On this page", and "Previous" and "Next" at the end of a topic.
-// The help text itself is templates/help.html. The board sends each topic as HTML (web.py, /api/help), and this
+// The help text itself is templates/help.html. The board sends each topic as HTML (help_routes.py, /api/help), and this
 // page draws the frame around it. The address of a place is /help#<id of a topic or of a section>.
 import { useEffect, useState } from "react";
 import Button from "@atlaskit/button/new";

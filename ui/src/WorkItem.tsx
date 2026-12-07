@@ -1,4 +1,4 @@
-// The work item page. GET /api/work/{id} gives the data (web.py, api_work_item).
+// The work item page. GET /api/work/{id} gives the data (work_routes.py, api_work_item).
 // The page answers these questions in this order: where the item is now, what waits for the reader, and what the
 // agent does on it. The messages and the history come after. Two folds end the page: the forms that an owner
 // uses seldom, and the details that only some readers need.

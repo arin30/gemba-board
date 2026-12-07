@@ -1,5 +1,5 @@
 // The open agent runs, for each page that lists them: Factory flow and Improvements. The board gives the same
-// rows to each page (web.py, agent_sessions).
+// rows to each page (work_view.py, agent_sessions).
 import Lozenge from "@atlaskit/lozenge";
 import { Inline, Stack, Text } from "@atlaskit/primitives/compiled";
 import { token } from "@atlaskit/tokens";

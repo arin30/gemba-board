@@ -5,6 +5,9 @@
 # forge_use_repository <owner/name>: the next functions work on this repository, with no worktree.
 forge_use_repository() { export GH_REPO=$1; }
 
+# forge_clone_url <owner/name>: prints the address that git fetches the repository from and pushes to.
+forge_clone_url() { echo "https://github.com/$1.git"; }
+
 # forge_pr_status <branch or number>: prints OPEN, CLOSED or MERGED. Fails when no pull request exists.
 forge_pr_status() { gh pr view "$1" --json state -q .state; }
 

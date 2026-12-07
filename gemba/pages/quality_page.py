@@ -1,4 +1,4 @@
-"""What the page "Quality" draws (GET /api/measures/quality). The route in web.py reads the two feeds with the
+"""What the page "Quality" draws (GET /api/measures/quality). The route in measures_routes.py reads the two feeds with the
 access rules. The functions here only change that data into a status, tiles, charts and tables."""
 from gemba.pages.settings_overview import when
 

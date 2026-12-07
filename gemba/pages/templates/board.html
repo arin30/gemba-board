@@ -39,7 +39,7 @@
 {%- if saved_message or setting_undo -%}
 <div class="receipt">
 {%- if saved_message %}<p role="status" class="saved">Saved: {{saved_message}}</p>{% endif %}
-{# Undo (F-27) sends the values recorded before this person's setting change back through the same form, so its role check and validation apply again (web.py setting_undo). #}
+{# Undo (F-27) sends the values recorded before this person's setting change back through the same form, so its role check and validation apply again (saved.py setting_undo). #}
 {% if setting_undo -%}
   <form method="post" action="{{setting_undo.route}}"><input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="key" value="{{key}}-undo">
     {%- for name, value in setting_undo.fields.items() %}<input type="hidden" name="{{name}}" value="{{value}}">{% endfor -%}

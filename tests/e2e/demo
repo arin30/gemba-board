@@ -1,0 +1,73 @@
+#!/usr/bin/env python3
+"""The stand-in agent of the rehearsal (docs/rehearsal.md). It needs no sign-in and no network.
+
+    demo <path of gemba_plugin.py> <session name>
+    demo --version
+
+The harness demo.sh starts this program in the tmux session, as a real harness starts its tool. The program does
+the work of its session with no thought, and reports through the report plugin as the MCP client of a real tool does:
+
+- A plan session (gf-<n>-plan) reports a plan that recommends "ready".
+- A build session (gf-<n>) makes one commit in its worktree, writes the pull request text and reports done.
+- A review session (gf-<n>-review) approves.
+"""
+import json
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+TITLE = "test(rehearsal): add the rehearsal file"
+# The plan fields that the report tool requires, apart from the ones that plan() gives a value of their own.
+PLAN_FIELDS = ("recipient", "opportunity", "expected_change", "slice", "exclusions", "service_class",
+               "capacity_estimate", "verification_pipeline", "downstream_approver")
+
+
+def report(plugin, arguments):
+    """Call the tool `report` of the plugin with these arguments. Returns the text of the answer."""
+    messages = [
+        {"jsonrpc": "2.0", "id": 1, "method": "initialize",
+         "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "demo", "version": "1"}}},
+        {"jsonrpc": "2.0", "method": "notifications/initialized"},
+        {"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "report", "arguments": arguments}},
+    ]
+    lines = "".join(json.dumps(message) + "\n" for message in messages)
+    done = subprocess.run(["python3", plugin], input=lines, capture_output=True, text=True, check=True)
+    return json.loads(done.stdout.splitlines()[-1])["result"]["content"][0]["text"]
+
+
+def plan(folder):
+    return {"recommendation": "ready", "repository": (folder / "repository").read_text().strip(),
+            "product_question": "", "acceptance": "The file rehearsal.txt is in the work branch.", "size": "small",
+            "dependencies": "None", **{field: "The rehearsal has no real plan." for field in PLAN_FIELDS}}
+
+
+def build(folder):
+    """Make one commit in the worktree, which is the current folder, and write the text of the pull request."""
+    Path("rehearsal.txt").write_text("The build session of the rehearsal made this file.\n")
+    subprocess.run(["git", "add", "rehearsal.txt"], check=True)
+    if subprocess.run(["git", "status", "--porcelain"], capture_output=True, text=True, check=True).stdout:
+        subprocess.run(["git", "commit", "-q", "-m", TITLE], check=True)
+    (folder / "pr.md").write_text(f"{TITLE}\n\nThe stand-in agent of the rehearsal made this change.\n")
+
+
+def main():
+    if sys.argv[1:] == ["--version"]:
+        print("demo 1")
+        return
+    plugin, session = sys.argv[1:]
+    folder = Path.home() / "gemba-sessions" / session
+    arguments = {"session": session, "status": "done", "summary": "The stand-in agent of the rehearsal did its step."}
+    if session.endswith("-plan"):
+        arguments["plan"] = plan(folder)
+    elif session.endswith("-review"):
+        arguments["verdict"] = "approve"
+    else:
+        build(folder)
+        arguments["goal"] = "reached"
+    print(report(plugin, arguments), flush=True)
+    time.sleep(3600)  # a real tool stays on the screen until the board stops its session
+
+
+if __name__ == "__main__":
+    main()

@@ -32,6 +32,7 @@ calls `forge_use_repository` first when no worktree exists.
 | Function | What it must do |
 | --- | --- |
 | `forge_use_repository <owner/name>` | Make the next functions work on this repository, with no worktree. Print nothing. |
+| `forge_clone_url <owner/name>` | Print the address that `git` fetches the repository from and pushes to. |
 | `forge_pr_status <pull request>` | Print `OPEN`, `CLOSED` or `MERGED`. Fail when no pull request exists. |
 | `forge_pr_url <pull request>` | Print the address of the pull request. Fail when no pull request exists. |
 | `forge_pr_merged_head <branch>` | Print the full hash of the head commit when the pull request is merged. Print nothing when it is not merged. |

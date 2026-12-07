@@ -1,5 +1,5 @@
 // The Measures page of the area "Usage": how much of the AI plans the factory uses, and whether a plan runs out.
-// GET /api/measures/usage gives the data (web.py, api_usage).
+// GET /api/measures/usage gives the data (measures_routes.py, api_usage).
 import { Stack } from "@atlaskit/primitives/compiled";
 import type * as api from "./api";
 import { BarCharts, Charts, Numbers, Summary } from "./MeasureParts";

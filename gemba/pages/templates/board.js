@@ -85,7 +85,7 @@ for (const table of document.querySelectorAll("main table")) {
 }
 
 // Desktop: a button at the start of the top bar collapses the sidebar to the icon rail (console_style.html).
-// The choice is kept in a cookie, so the server renders the next page the same way (web.py).
+// The choice is kept in a cookie, so the server renders the next page the same way (board.py).
 // The icon is the Atlassian Design System "sidebar collapse" icon (see THIRD_PARTY_NOTICES.md).
 const app = document.querySelector(".app");
 const brand = document.querySelector(".brand");

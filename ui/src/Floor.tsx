@@ -1,4 +1,4 @@
-// The Factory floor page. GET /api/floor gives the data (web.py, api_floor).
+// The Factory floor page. GET /api/floor gives the data (work_routes.py, api_floor).
 // The page answers three questions in this order: what the agents work on now, what waits for the reader, and what
 // finished. The departments and the list of open work come after.
 import type { ReactNode } from "react";

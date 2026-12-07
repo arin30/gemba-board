@@ -1,4 +1,4 @@
-// The start of each page that React draws. The board sends the same document for each of these pages (web.py,
+// The start of each page that React draws. The board sends the same document for each of these pages (board.py,
 // react_page). This script reads the URL, gets the data from the board, and draws the page in the page shell.
 import "@atlaskit/css-reset";
 import type { ReactNode } from "react";

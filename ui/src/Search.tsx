@@ -1,4 +1,4 @@
-// The Search page (/search). GET /api/search gives the data (web.py, api_search). The search field is in the top
+// The Search page (/search). GET /api/search gives the data (work_routes.py, api_search). The search field is in the top
 // bar of each page (Shell.tsx). A work ID in the field opens the item, so this page shows the search by title only.
 import { useState, type CSSProperties, type ReactNode } from "react";
 import Button from "@atlaskit/button/new";

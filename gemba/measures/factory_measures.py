@@ -1,4 +1,4 @@
-"""The measures of the factory process, for the pages "Factory flow" and "Quality". Each function takes rows that web.py
+"""The measures of the factory process, for the pages "Factory flow" and "Quality". Each function takes rows that a route file
 reads from the board's database and returns numbers, charts or lines. No function here reads the database.
 
 The rows (`rows` is a dict of these lists; each time is an ISO text):
