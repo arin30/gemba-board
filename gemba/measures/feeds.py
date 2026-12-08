@@ -188,7 +188,7 @@ def read_snapshot(data_root, project, source, *, scope, max_age=1800, now=None):
                   good_generation=None, observed_at=None, last_error=None, data=None)
     if not isinstance(scope, Scope) or scope.project != project:
         return output
-    file = _file(os.environ.get("GEMBA_V2_FEEDS") or data_root)
+    file = _file(os.environ.get("GEMBA_FEEDS") or data_root)
     try:
         if not file.is_file():
             return output

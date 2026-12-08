@@ -156,7 +156,7 @@ def test_external_protection_is_required_before_creation_and_acknowledgement(boa
 def test_project_reviewers_see_project_attributed_passive_feeds(board,tmp_path,monkeypatch):
     from dataclasses import replace
     from gemba.measures.feeds import Scope, Snapshots
-    monkeypatch.setenv("GEMBA_V2_FEEDS",str(tmp_path))
+    monkeypatch.setenv("GEMBA_FEEDS",str(tmp_path))
     cache=Snapshots(tmp_path)
     valid=Scope("FRESH","test/other","dev",1,"FRESH-sonar-marker","connector1")
     def put(scope, marker):
@@ -207,7 +207,7 @@ def test_project_reviewers_see_project_attributed_passive_feeds(board,tmp_path,m
 
 def test_live_complexity_ranking_reads_stale_after_a_failed_sonar_refresh(board,tmp_path,monkeypatch):
     from gemba.measures.feeds import Scope, Snapshots
-    monkeypatch.setenv("GEMBA_V2_FEEDS",str(tmp_path))
+    monkeypatch.setenv("GEMBA_FEEDS",str(tmp_path))
     cache=Snapshots(tmp_path)
     scope=Scope("FRESH","test/other","dev",1,"FRESH-sonar","connector1")
     board.state.test_feed_registry[("FRESH","sonar")]=scope
@@ -232,7 +232,7 @@ def test_live_complexity_ranking_reads_stale_after_a_failed_sonar_refresh(board,
 
 def test_quality_opens_with_a_status_and_four_tiles_and_an_unknown_value_is_never_zero(board,tmp_path,monkeypatch):
     from gemba.measures.feeds import Scope, Snapshots
-    monkeypatch.setenv("GEMBA_V2_FEEDS",str(tmp_path))
+    monkeypatch.setenv("GEMBA_FEEDS",str(tmp_path))
     cache=Snapshots(tmp_path)
     scope=Scope("FRESH","test/other","dev",1,"FRESH-sonar","connector1")
     board.state.test_feed_registry[("FRESH","sonar")]=scope
@@ -256,7 +256,7 @@ def test_quality_opens_with_a_status_and_four_tiles_and_an_unknown_value_is_neve
 def test_a_shared_ranking_url_restores_its_metric_folder_and_search(board,tmp_path,monkeypatch):
     # F-25: every filter state is a GET URL, so opening it again (or Back) shows the same view.
     from gemba.measures.feeds import Scope, Snapshots
-    monkeypatch.setenv("GEMBA_V2_FEEDS",str(tmp_path))
+    monkeypatch.setenv("GEMBA_FEEDS",str(tmp_path))
     cache=Snapshots(tmp_path)
     scope=Scope("FRESH","test/other","dev",1,"FRESH-sonar","connector1")
     board.state.test_feed_registry[("FRESH","sonar")]=scope
@@ -276,7 +276,7 @@ def test_a_shared_ranking_url_restores_its_metric_folder_and_search(board,tmp_pa
 def test_quality_counts_the_new_problems_of_each_rule_and_says_when_the_scan_is_old(board,tmp_path,monkeypatch):
     # C-39, AF-090: the page Quality gets the rule bars through the registered Sonar feed.
     from gemba.measures.feeds import Scope, Snapshots
-    monkeypatch.setenv("GEMBA_V2_FEEDS",str(tmp_path))
+    monkeypatch.setenv("GEMBA_FEEDS",str(tmp_path))
     cache=Snapshots(tmp_path)
     scope=Scope("FRESH","test/other","dev",1,"FRESH-sonar","connector1")
     board.state.test_feed_registry[("FRESH","sonar")]=scope
@@ -305,7 +305,7 @@ def test_quality_counts_the_new_problems_of_each_rule_and_says_when_the_scan_is_
 def test_quality_charts_new_problems_per_thousand_lines_from_the_recorded_scans(board,tmp_path,monkeypatch):
     # C-40, U-54: the page Quality gets the chart through the recorded history of the Sonar feed.
     from gemba.measures.feeds import Scope, Snapshots
-    monkeypatch.setenv("GEMBA_V2_FEEDS",str(tmp_path))
+    monkeypatch.setenv("GEMBA_FEEDS",str(tmp_path))
     cache=Snapshots(tmp_path)
     scope=Scope("FRESH","test/other","dev",1,"FRESH-sonar","connector1")
     board.state.test_feed_registry[("FRESH","sonar")]=scope
@@ -898,7 +898,7 @@ def test_qa_gate_reads_the_ci_feed_and_a_same_head_rerun_failure_reopens_one_res
     from datetime import datetime, timezone
     from quality_fixtures import SUITE
     from gemba.measures.feeds import Scope, Snapshots
-    monkeypatch.setenv("GEMBA_V2_FEEDS",str(tmp_path))
+    monkeypatch.setenv("GEMBA_FEEDS",str(tmp_path))
     scope=Scope("Demo","example/project","dev",1,"Demo-sonar","connector1")
     board.state.test_feed_registry[("Demo","github_checks")]=scope
     quality=board.state.quality
@@ -948,7 +948,7 @@ def test_a_package_qa_gate_checks_the_manifest_its_staging_evidence_names(board,
     from datetime import datetime, timedelta, timezone
     from gemba.measures.feeds import Scope, Snapshots
     from quality_fixtures import SUITE
-    monkeypatch.setenv("GEMBA_V2_FEEDS",str(tmp_path))
+    monkeypatch.setenv("GEMBA_FEEDS",str(tmp_path))
     scope=Scope("Demo","example/project","dev",1,"Demo-sonar","connector1")
     board.state.test_feed_registry[("Demo","github_checks")]=scope
     quality=board.state.quality
@@ -992,7 +992,7 @@ def test_a_package_qa_gate_checks_the_manifest_its_staging_evidence_names(board,
 
 def test_qa_gate_refuses_visibly_without_a_delivery_plan_or_a_fresh_ci_feed(board,tmp_path,monkeypatch):
     from gemba.measures.feeds import Scope, Snapshots
-    monkeypatch.setenv("GEMBA_V2_FEEDS",str(tmp_path))
+    monkeypatch.setenv("GEMBA_FEEDS",str(tmp_path))
     scope=Scope("Demo","example/project","dev",1,"Demo-sonar","connector1")
     board.state.test_feed_registry[("Demo","github_checks")]=scope
     unplanned=board.state.ledger.capture("Demo","owner","qa-unplanned","Fix signup",kind="request")

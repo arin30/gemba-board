@@ -71,8 +71,8 @@ def test_a_due_action_is_pinged_with_no_item_content(tmp_path, monkeypatch, ntfy
     work = app.state.ledger.capture("P", "planner", "capture", "Secret launch plan")["id"]
     action = app.state.ledger.block("P", "steward", "block", work, 1, "riley", "Call the supplier", "receipt", "2099-01-01T00:00:00Z")["action_id"]
     notices.set_phone(app.state.ledger, "P", "riley", "phone", "riley", ntfy.url, "riley-actions", "tk_fixturetoken")
-    monkeypatch.setenv("GEMBA_V2_DATA", str(tmp_path / "board"))
-    monkeypatch.setenv("GEMBA_V2_ORIGIN", ORIGIN)
+    monkeypatch.setenv("GEMBA_DATA", str(tmp_path / "board"))
+    monkeypatch.setenv("GEMBA_ORIGIN", ORIGIN)
     ntfy.replies.append(200)
 
     notices.main(["--send"])
@@ -95,8 +95,8 @@ def test_a_new_factory_alert_is_pinged_one_time_with_no_text_of_the_alert(tmp_pa
     autopilot.save_settings("P", "riley", "s1", True, 2)
     autopilot._open_alert("update/opencode", "Opencode needs an update by hand.")
     notices.set_phone(app.state.ledger, "P", "riley", "phone", "riley", ntfy.url, "riley-actions", "tk_fixturetoken")
-    monkeypatch.setenv("GEMBA_V2_DATA", str(tmp_path / "board"))
-    monkeypatch.setenv("GEMBA_V2_ORIGIN", ORIGIN)
+    monkeypatch.setenv("GEMBA_DATA", str(tmp_path / "board"))
+    monkeypatch.setenv("GEMBA_ORIGIN", ORIGIN)
     ntfy.replies.extend([503, 200])
 
     notices.main(["--send"])  # ntfy refuses the first ping, so the next run tries again
@@ -118,7 +118,7 @@ def test_a_second_run_sends_a_due_notice_only_once(tmp_path, monkeypatch, ntfy):
     work = app.state.ledger.capture("P", "planner", "capture", "Blocked job")["id"]
     action = app.state.ledger.block("P", "steward", "block", work, 1, "riley", "Check logs", "receipt", "2099-01-01T00:00:00Z")["action_id"]
     notices.set_phone(app.state.ledger, "P", "riley", "phone", "riley", ntfy.url, "riley-actions", "tk_fixturetoken")
-    monkeypatch.setenv("GEMBA_V2_DATA", str(tmp_path / "board"))
+    monkeypatch.setenv("GEMBA_DATA", str(tmp_path / "board"))
     ntfy.replies.extend([200, 200])
 
     notices.main(["--send"])
@@ -133,7 +133,7 @@ def test_a_ping_refused_before_sending_is_retried_on_the_next_run_and_not_before
     app.state.access.enroll("riley", password_hash("long test password"), "P", "member", int(time.time()) + 600)
     work = app.state.ledger.capture("P", "planner", "capture", "Blocked job")["id"]
     action = app.state.ledger.block("P", "steward", "block", work, 1, "riley", "Check logs", "receipt", "2099-01-01T00:00:00Z")["action_id"]
-    monkeypatch.setenv("GEMBA_V2_DATA", str(tmp_path / "board"))
+    monkeypatch.setenv("GEMBA_DATA", str(tmp_path / "board"))
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
         closed_port = probe.getsockname()[1]
@@ -167,7 +167,7 @@ def test_three_refusals_stop_the_retries_and_the_board_says_so(tmp_path, monkeyp
     work = app.state.ledger.capture("P", "planner", "capture", "Blocked job")["id"]
     action = app.state.ledger.block("P", "steward", "block", work, 1, "riley", "Check logs", "receipt", "2099-01-01T00:00:00Z")["action_id"]
     notices.set_phone(app.state.ledger, "P", "riley", "phone", "riley", ntfy.url, "riley-actions", "tk_fixturetoken")
-    monkeypatch.setenv("GEMBA_V2_DATA", str(tmp_path / "board"))
+    monkeypatch.setenv("GEMBA_DATA", str(tmp_path / "board"))
     ntfy.replies.extend([500, 403, 500, 200])
     start = datetime.now(timezone.utc)
 
@@ -192,7 +192,7 @@ def test_a_timeout_is_never_resent_and_reads_delivery_unknown(tmp_path, monkeypa
     work = app.state.ledger.capture("P", "planner", "capture", "Blocked job")["id"]
     action = app.state.ledger.block("P", "steward", "block", work, 1, "riley", "Check logs", "receipt", "2099-01-01T00:00:00Z")["action_id"]
     notices.set_phone(app.state.ledger, "P", "riley", "phone", "riley", ntfy.url, "riley-actions", "tk_fixturetoken")
-    monkeypatch.setenv("GEMBA_V2_DATA", str(tmp_path / "board"))
+    monkeypatch.setenv("GEMBA_DATA", str(tmp_path / "board"))
     ntfy.replies.extend(["hang", 200])
 
     notices.main(["--send"])
@@ -212,7 +212,7 @@ def test_a_recipient_revoked_after_a_refusal_gets_no_further_ping(tmp_path, monk
     work = app.state.ledger.capture("P", "planner", "capture", "Blocked job")["id"]
     action = app.state.ledger.block("P", "steward", "block", work, 1, "riley", "Check logs", "receipt", "2099-01-01T00:00:00Z")["action_id"]
     notices.set_phone(app.state.ledger, "P", "riley", "phone", "riley", ntfy.url, "riley-actions", "tk_fixturetoken")
-    monkeypatch.setenv("GEMBA_V2_DATA", str(tmp_path / "board"))
+    monkeypatch.setenv("GEMBA_DATA", str(tmp_path / "board"))
     ntfy.replies.extend([500, 200])
     start = datetime.now(timezone.utc)
     set_clock(monkeypatch, start)
@@ -250,7 +250,7 @@ def test_an_account_without_an_ntfy_entry_is_held_and_shown_on_both_pages(tmp_pa
     work = app.state.ledger.capture("P", "planner", "capture", "Blocked job")["id"]
     action = app.state.ledger.block("P", "steward", "block", work, 1, "bob", "Check logs", "receipt", "2099-01-01T00:00:00Z")["action_id"]
     notices.set_phone(app.state.ledger, "P", "riley", "phone", "riley", ntfy.url, "riley-actions", "tk_fixturetoken")
-    monkeypatch.setenv("GEMBA_V2_DATA", str(tmp_path / "board"))
+    monkeypatch.setenv("GEMBA_DATA", str(tmp_path / "board"))
 
     notices.main(["--send"])
 
@@ -270,7 +270,7 @@ def test_a_second_run_does_not_duplicate_a_held_notice(tmp_path, monkeypatch, nt
     work = app.state.ledger.capture("P", "planner", "capture", "Blocked job")["id"]
     action = app.state.ledger.block("P", "steward", "block", work, 1, "bob", "Check logs", "receipt", "2099-01-01T00:00:00Z")["action_id"]
     notices.set_phone(app.state.ledger, "P", "riley", "phone", "riley", ntfy.url, "riley-actions", "tk_fixturetoken")
-    monkeypatch.setenv("GEMBA_V2_DATA", str(tmp_path / "board"))
+    monkeypatch.setenv("GEMBA_DATA", str(tmp_path / "board"))
     notices.main(["--send"])
     first = app.state.workflow.notice_status("P", action)
 
@@ -286,7 +286,7 @@ def test_a_revoked_recipient_has_no_held_notice_shown_to_anyone(tmp_path, monkey
     app.state.access.enroll("alice", password_hash("long test password"), "P", "member", int(time.time()) + 600)
     work = app.state.ledger.capture("P", "planner", "capture", "Blocked job")["id"]
     action = app.state.ledger.block("P", "steward", "block", work, 1, "bob", "Check logs", "receipt", "2099-01-01T00:00:00Z")["action_id"]
-    monkeypatch.setenv("GEMBA_V2_DATA", str(tmp_path / "board"))
+    monkeypatch.setenv("GEMBA_DATA", str(tmp_path / "board"))
     app.state.access.revoke("bob", "P")
 
     notices.main(["--send"])
@@ -303,7 +303,7 @@ def test_a_board_with_no_phone_holds_every_notice(tmp_path, monkeypatch, ntfy, c
     app.state.access.enroll("riley", password_hash("long test password"), "P", "member", int(time.time()) + 600)
     work = app.state.ledger.capture("P", "planner", "capture", "Blocked job")["id"]
     action = app.state.ledger.block("P", "steward", "block", work, 1, "riley", "Check logs", "receipt", "2099-01-01T00:00:00Z")["action_id"]
-    monkeypatch.setenv("GEMBA_V2_DATA", str(tmp_path / "board"))
+    monkeypatch.setenv("GEMBA_DATA", str(tmp_path / "board"))
 
     notices.main(["--send"])
 
@@ -319,7 +319,7 @@ def test_an_action_whose_assignee_has_no_ntfy_entry_pings_one_board_owner_once(t
     work = app.state.ledger.capture("P", "planner", "capture", "Blocked job")["id"]
     action = app.state.ledger.block("P", "steward", "block", work, 1, "bob", "Check logs", "receipt", "2099-01-01T00:00:00Z")["action_id"]
     notices.set_phone(app.state.ledger, "P", "riley", "phone", "riley", ntfy.url, "riley-actions", "tk_fixturetoken")
-    monkeypatch.setenv("GEMBA_V2_DATA", str(tmp_path / "board"))
+    monkeypatch.setenv("GEMBA_DATA", str(tmp_path / "board"))
     ntfy.replies.extend([200, 200])
 
     notices.main(["--send"])
@@ -350,7 +350,7 @@ def test_a_board_owner_is_pinged_after_the_assignee_refused_three_times_and_retr
     action = app.state.ledger.block("P", "steward", "block", work, 1, "bob", "Check logs", "receipt", "2099-01-01T00:00:00Z")["action_id"]
     notices.set_phone(app.state.ledger, "P", "riley", "phone-bob", "bob", ntfy.url, "bob-actions", "tk_bobtoken")
     notices.set_phone(app.state.ledger, "P", "riley", "phone", "riley", ntfy.url, "riley-actions", "tk_fixturetoken")
-    monkeypatch.setenv("GEMBA_V2_DATA", str(tmp_path / "board"))
+    monkeypatch.setenv("GEMBA_DATA", str(tmp_path / "board"))
     ntfy.replies.extend([503, 503, 503, 503, 200])
 
     for minutes in (0, 5, 20, 25, 40):
@@ -374,7 +374,7 @@ def test_an_owner_ping_unacknowledged_past_the_deadline_goes_once_to_the_backup(
     notices.notice_escalation.record(app.state.ledger, "P", "maintainer", "deadline", backup=True, ack_minutes=30)
     notices.set_phone(app.state.ledger, "P", "riley", "phone-bob", "bob", ntfy.url, "bob-actions", "tk_bobtoken")
     notices.set_phone(app.state.ledger, "P", "riley", "phone", "riley", ntfy.url, "riley-actions", "tk_fixturetoken")
-    monkeypatch.setenv("GEMBA_V2_DATA", str(tmp_path / "board"))
+    monkeypatch.setenv("GEMBA_DATA", str(tmp_path / "board"))
     ntfy.replies.extend([200, 200, 200])
 
     notices.main(["--send"])
@@ -398,7 +398,7 @@ def test_with_the_backup_ping_off_a_held_notice_stays_on_the_board(tmp_path, mon
     action = app.state.ledger.block("P", "steward", "block", work, 1, "bob", "Check logs", "receipt", "2099-01-01T00:00:00Z")["action_id"]
     notices.notice_escalation.record(app.state.ledger, "P", "maintainer", "off", backup=False, ack_minutes=None)
     notices.set_phone(app.state.ledger, "P", "riley", "phone", "riley", ntfy.url, "riley-actions", "tk_fixturetoken")
-    monkeypatch.setenv("GEMBA_V2_DATA", str(tmp_path / "board"))
+    monkeypatch.setenv("GEMBA_DATA", str(tmp_path / "board"))
 
     notices.main(["--send"])
 
@@ -423,10 +423,10 @@ def test_a_critical_sonar_finding_goes_once_to_the_security_backlog_with_no_owne
         component="example_project", branch="dev", analysis_at="2026-11-05T09:30:00+00:00", findings=already_open))
     # In service the feed registry is a root-owned file; here it enrolls the Demo Sonar feed.
     monkeypatch.setattr(notices, "read_enrollment", lambda path, project, source: SCOPE)
-    monkeypatch.setenv("GEMBA_V2_FEEDS", str(tmp_path))
+    monkeypatch.setenv("GEMBA_FEEDS", str(tmp_path))
     notices.set_phone(app.state.ledger, "P", "riley", "phone", "riley", ntfy.url, "riley-actions", "tk_fixturetoken")
-    monkeypatch.setenv("GEMBA_V2_DATA", str(tmp_path / "board"))
-    monkeypatch.setenv("GEMBA_V2_ORIGIN", ORIGIN)
+    monkeypatch.setenv("GEMBA_DATA", str(tmp_path / "board"))
+    monkeypatch.setenv("GEMBA_ORIGIN", ORIGIN)
 
     notices.main(["--send"])
     assert app.state.ledger.list_work("Demo") == []
@@ -463,8 +463,8 @@ def test_a_critical_sonar_finding_waits_in_needs_triage_when_no_security_departm
         component="example_project", branch="dev", analysis_at="2026-11-06T09:30:00+00:00", findings=[
             dict(id="AY-3", rule="python:S5332", severity="BLOCKER", status="OPEN", first_seen="2026-11-06T09:30:00+00:00")]))
     monkeypatch.setattr(notices, "read_enrollment", lambda path, project, source: SCOPE)
-    monkeypatch.setenv("GEMBA_V2_FEEDS", str(tmp_path))
-    monkeypatch.setenv("GEMBA_V2_DATA", str(tmp_path / "board"))
+    monkeypatch.setenv("GEMBA_FEEDS", str(tmp_path))
+    monkeypatch.setenv("GEMBA_DATA", str(tmp_path / "board"))
 
     notices.main(["--send"])
 
@@ -491,8 +491,8 @@ def test_the_critical_sonar_findings_of_one_rule_in_one_analysis_become_one_requ
     cache.finish(SCOPE, "sonar", generation, dict(
         component="example_project", branch="dev", analysis_at="2026-11-06T09:30:00+00:00", findings=new))
     monkeypatch.setattr(notices, "read_enrollment", lambda path, project, source: SCOPE)
-    monkeypatch.setenv("GEMBA_V2_FEEDS", str(tmp_path))
-    monkeypatch.setenv("GEMBA_V2_DATA", str(tmp_path / "board"))
+    monkeypatch.setenv("GEMBA_FEEDS", str(tmp_path))
+    monkeypatch.setenv("GEMBA_DATA", str(tmp_path / "board"))
 
     notices.main(["--send"])
     notices.main(["--send"])
@@ -521,8 +521,8 @@ def test_the_critical_sonar_findings_of_one_rule_go_to_security_in_requests_with
             dict(id=key, rule="python:S1192", severity="CRITICAL", status="OPEN", first_seen="2026-11-06T09:30:00+00:00")
             for key in keys]))
     monkeypatch.setattr(notices, "read_enrollment", lambda path, project, source: SCOPE)
-    monkeypatch.setenv("GEMBA_V2_FEEDS", str(tmp_path))
-    monkeypatch.setenv("GEMBA_V2_DATA", str(tmp_path / "board"))
+    monkeypatch.setenv("GEMBA_FEEDS", str(tmp_path))
+    monkeypatch.setenv("GEMBA_DATA", str(tmp_path / "board"))
 
     notices.main(["--send"])
 

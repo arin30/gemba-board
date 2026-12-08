@@ -47,7 +47,7 @@ that the board found, its version and its state.
 ## 5. Give the factory work
 
 1. On the Factory floor, add a work item. Write what you want and how you know that it is done.
-2. On the Departments page, turn the autopilot on.
+2. On the Settings page, turn the autopilot on.
 3. The board starts a session that plans the item. Then sessions build it, review it and merge the pull request.
 4. The Agents page shows each session, each background agent and each scheduled job.
 5. My actions shows each question that needs you. You get nothing there when the agents can decide.

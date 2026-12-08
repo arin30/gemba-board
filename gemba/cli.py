@@ -46,19 +46,19 @@ def first_run_text(options, origin, access):
 def board_app(options, origin):
     """The board, with the optional parts that these environment variables turn on:
 
-    GEMBA_V2_FEED_REGISTRY                               the file that names the measures feeds of each project
-    GEMBA_V2_UPSTREAM_KEYRING, GEMBA_V2_UPSTREAM_SIGNER  the signer that verifies delivery receipts
-    GEMBA_V2_OPERATOR_RECEIPTS                           the vault: a second machine keeps a signed receipt of each edit
+    GEMBA_FEED_REGISTRY                               the file that names the measures feeds of each project
+    GEMBA_UPSTREAM_KEYRING, GEMBA_UPSTREAM_SIGNER  the signer that verifies delivery receipts
+    GEMBA_OPERATOR_RECEIPTS                           the vault: a second machine keeps a signed receipt of each edit
     """
-    keyring, signer = os.environ.get("GEMBA_V2_UPSTREAM_KEYRING"), os.environ.get("GEMBA_V2_UPSTREAM_SIGNER")
+    keyring, signer = os.environ.get("GEMBA_UPSTREAM_KEYRING"), os.environ.get("GEMBA_UPSTREAM_SIGNER")
     if bool(keyring) != bool(signer):
         raise ValueError("Configure the upstream signer keyring and fingerprint together")
-    registry = os.environ.get("GEMBA_V2_FEED_REGISTRY")
+    registry = os.environ.get("GEMBA_FEED_REGISTRY")
     app = create_app(root=options.data, project=options.project, origin=origin,
                      feed_resolver=(lambda project, source: read_enrollment(registry, project, source)) if registry else None,
                      upstream_crypto=GPG(keyring) if keyring else None,
                      upstream_signer=_fingerprint(signer) if signer else None)
-    receipts = os.environ.get("GEMBA_V2_OPERATOR_RECEIPTS")
+    receipts = os.environ.get("GEMBA_OPERATOR_RECEIPTS")
     if receipts:
         app.state.operator_receipts = OperatorReceipts.from_config(options.data.resolve(), app.state.ledger, Path(receipts))
         if app.state.operator_receipts is None:

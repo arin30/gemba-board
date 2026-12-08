@@ -114,7 +114,7 @@ function Departments({ data }: { data: api.Floor }) {
     return data.department ? (
       <Text>No department has the name {data.department}. <a href="/">Show all</a></Text>
     ) : (
-      <Text>No department is set up yet. Set the departments in <a href="/operations#settings-departments">Settings</a>.</Text>
+      <Text>No department has its own size yet. Set a size on the <a href="/departments">Departments</a> page.</Text>
     );
   }
   return (

@@ -3,3 +3,4 @@ secret-value main-gemba/test_notice_ntfy.py blob f195fa8bda81674ffb9dc9ea76fbacc
 secret-value ui/src/WorkItem.tsx blob d78c6c0aca947538cf052e107caf7f77c0f3ce46 lines 61 # the type of a form field, not a secret
 secret-value tests/gemba/notices/test_notice_ntfy.py blob e017a197ed815d4c21001dde85985c291f260289 lines 242 # a made-up token of a test
 secret-value ui/src/WorkItem.tsx blob 4b9fe78b327f4ccb646ee72d740cd7d1c6fe4466 lines 61 # the type of a form field, not a secret
+secret-value tests/gemba/notices/test_notice_ntfy.py blob 53be1b14881041f57808daeca3be49fd4ec6baf4 lines 242 # a made-up token of a test

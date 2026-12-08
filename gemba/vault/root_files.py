@@ -57,9 +57,9 @@ def check_runtime(config):
     env = {}
     for line in root_file(selector.resolve(strict=True), private=False).decode().splitlines():
         key, _, value = line.partition('=')
-        if key in {'GEMBA_V2_DATA', 'GEMBA_V2_PROJECT', 'GEMBA_V2_OPERATOR_RECEIPTS'}:
+        if key in {'GEMBA_DATA', 'GEMBA_PROJECT', 'GEMBA_OPERATOR_RECEIPTS'}:
             require(key not in env, 'Ambiguous board runtime')
             env[key] = value
-    expected = {'GEMBA_V2_DATA': config['data_root'], 'GEMBA_V2_PROJECT': config['primary'],
-                'GEMBA_V2_OPERATOR_RECEIPTS': config['receipts']}
+    expected = {'GEMBA_DATA': config['data_root'], 'GEMBA_PROJECT': config['primary'],
+                'GEMBA_OPERATOR_RECEIPTS': config['receipts']}
     require(env == expected, 'The active board is not commissioned for protected work')

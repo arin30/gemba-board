@@ -313,18 +313,18 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="Ping due Gemba actions through ntfy and hold the rest")
     parser.add_argument("--send", action="store_true", required=True)
     parser.parse_args(argv)
-    data = os.environ.get("GEMBA_V2_DATA")
+    data = os.environ.get("GEMBA_DATA")
     path = Path(data) / "work.sqlite" if data else None
     if path is None or path.is_symlink() or not path.is_file():
         parser.error("Supply an existing active V2 ledger")
     try:
-        route_critical_findings(path, os.environ.get("GEMBA_V2_FEED_REGISTRY"), os.environ.get("GEMBA_V2_FEEDS"))
-        route_complexity_signals(path, os.environ.get("GEMBA_V2_FEED_REGISTRY"), os.environ.get("GEMBA_V2_FEEDS"))
+        route_critical_findings(path, os.environ.get("GEMBA_FEED_REGISTRY"), os.environ.get("GEMBA_FEEDS"))
+        route_complexity_signals(path, os.environ.get("GEMBA_FEED_REGISTRY"), os.environ.get("GEMBA_FEEDS"))
     finally:
         try:
-            send_due_notices(path, os.environ.get("GEMBA_V2_ORIGIN"))
+            send_due_notices(path, os.environ.get("GEMBA_ORIGIN"))
         finally:
-            send_alert_pings(path, os.environ.get("GEMBA_V2_ORIGIN"))
+            send_alert_pings(path, os.environ.get("GEMBA_ORIGIN"))
 
 
 if __name__ == "__main__":

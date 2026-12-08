@@ -29,7 +29,7 @@ are for a Linux machine with systemd, and they need root on both machines.
 Write the receipt configuration of the board: set `ssh_endpoint` to `gemba-vault@<vault address>`,
 `ssh_identity` to `/etc/gemba-v2/vault-sender` and `ssh_host_keys` to `/etc/gemba-v2/vault-known-hosts`. Use the
 receipt signer that `install-vault.sh` prints. Then start the board with the variable
-`GEMBA_V2_OPERATOR_RECEIPTS` set to the path of that file.
+`GEMBA_OPERATOR_RECEIPTS` set to the path of that file.
 
 A short edit stores about 30 KB. Check the free space of the vault regularly.
 

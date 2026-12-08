@@ -40,9 +40,9 @@ def notices_step(data, origin):
 
 
 def feeds_step(data, origin):
-    """Read the quality feeds of each project in the registry file. Without the variable GEMBA_V2_FEED_REGISTRY
+    """Read the quality feeds of each project in the registry file. Without the variable GEMBA_FEED_REGISTRY
     the board has no feeds, and this job does nothing."""
-    registry = os.environ.get("GEMBA_V2_FEED_REGISTRY")
+    registry = os.environ.get("GEMBA_FEED_REGISTRY")
     if registry:
         feeds.refresh_all(data, registry)
 

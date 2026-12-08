@@ -3240,7 +3240,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="Run one autopilot step: follow, message and start factory sessions")
     parser.add_argument("--tick", action="store_true", required=True)
     parser.parse_args(argv)
-    data = os.environ.get("GEMBA_V2_DATA")
+    data = os.environ.get("GEMBA_DATA")
     path = Path(data) / "work.sqlite" if data else None
     if path is None or path.is_symlink() or not path.is_file():
         parser.error("Supply an existing active V2 ledger")
