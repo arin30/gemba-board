@@ -137,8 +137,9 @@ def test_the_agents_data_lists_the_sessions_the_background_agents_and_the_jobs(t
                                  "model": "The usual model of the tool",
                                  "state": "Needs you", "open": True, "started": "2026 Dec 1, 10:00 AM UTC",
                                  "changed": "2026 Dec 1, 10:05 AM UTC"}]
-    assert [(agent["name"], agent["state"]) for agent in data["background"]] == [
-        ("Factory lead", "Answers when you write"), ("Factory QA Agent", "Not running")]
+    # A new board: no tool is found yet and the Factory QA Agent is off. Each row tells the next step.
+    assert [(agent["name"], agent["state"], agent["link"]) for agent in data["background"]] == [
+        ("Factory lead", "Needs OpenCode", None), ("Factory QA Agent", "Off", "/operations#settings-limits")]
     autopilot_job, notices_job, _ = data["jobs"]
     assert autopilot_job == {"name": "autopilot", "every": "1 min", "last_run": None, "result": None}
     assert (notices_job["every"], notices_job["result"]) == ("5 min", "ok")

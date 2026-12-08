@@ -110,6 +110,8 @@ export type BackgroundAgent = {
   state: string;
   last_activity: string | null;
   detail: string | null;
+  link: string | null;
+  link_text: string | null;
 };
 
 export type Job = {

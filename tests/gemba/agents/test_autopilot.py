@@ -3426,8 +3426,11 @@ def test_the_factory_lead_asks_the_next_cheap_model_when_a_model_does_not_answer
     fake = tmp_path / ".local" / "bin" / "opencode"
     # The stand-in for opencode records the folder, the agent, the model and the prompt. The free model fails, each
     # other model answers.
-    fake.write_text(f'#!/bin/sh\necho "$PWD $3 $5 $(cat)" >> {tmp_path}/opencode.log\n'
-                    'case "$5" in *-free*) echo error; exit 1 ;; *) echo "answer of $5" ;; esac\n')
+    # The call is: opencode run --standalone --agent lead -m <model> ... A private server reads the board's own
+    # agent file, which OPENCODE_CONFIG names, so the user's OpenCode needs no agent "lead".
+    fake.write_text(f'#!/bin/sh\necho "$PWD $4 $6 $(cat)" >> {tmp_path}/opencode.log\n'
+                    f'echo "$2 $OPENCODE_CONFIG" > {tmp_path}/opencode.how\n'
+                    'case "$6" in *-free*) echo error; exit 1 ;; *) echo "answer of $6" ;; esac\n')
     fake.chmod(0o755)
     env = {"HOME": str(tmp_path), "PATH": "/usr/bin:/bin", "SSH_ORIGINAL_COMMAND": "chat"}
 
@@ -3438,6 +3441,7 @@ def test_the_factory_lead_asks_the_next_cheap_model_when_a_model_does_not_answer
     folder = tmp_path / "gemba-chat"
     assert (tmp_path / "opencode.log").read_text() == (f"{folder} lead opencode/hy4-flash-free#none What is in work?\n"
                                                        f"{folder} lead opencode-go/hy4-flash#none What is in work?\n")
+    assert (tmp_path / "opencode.how").read_text() == f"--standalone {script.parent / 'opencode.json'}\n"
     # The lead reads the files of the agent container only through the links in its folder.
     assert sorted(path.name for path in folder.iterdir()) == ["repositories", "sessions", "srv", "worktrees"]
     assert (folder / "sessions").readlink() == tmp_path / "gemba-sessions"

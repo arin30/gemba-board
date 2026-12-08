@@ -481,8 +481,10 @@ print(json.dumps({"open": json.load(sys.stdin), "published": published}))' ~/gem
     for model in "opencode/hy4-flash-free#none" "opencode-go/hy4-flash#none" "opencode-go/qwen3.8-flash#none"; do
       left=$(( end - $(date +%s) ))
       [ "$left" -gt 20 ] || break
-      if "$here/with-timeout" $(( left < 180 ? left : 180 )) \
-        opencode run --agent lead -m "$model" --format json --thinking --archived \
+      # OpenCode's background service knows only the agents of the user's own configuration. A private server
+      # reads the board's file, so the chat needs no set-up step ("Agent not found: lead", 2026-12-07).
+      if OPENCODE_CONFIG="$here/opencode.json" "$here/with-timeout" $(( left < 180 ? left : 180 )) \
+        opencode run --standalone --agent lead -m "$model" --format json --thinking --archived \
         "Answer the owner's new message at the end of the input. The input holds your instructions and the board's state." \
         <<<"$prompt"; then
         exit 0

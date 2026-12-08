@@ -55,11 +55,13 @@ def api_agents(request:Request):
     project=request.state.project
     work,_,active_at=board.autopilot.qa_work()
     report=work.get("now")
-    qa={"name":"Factory QA Agent","state":qa_screen_state(active_at),
-        "last_activity":seconds_shown(active_at) if active_at else None,"detail":report["text"] if report else None}
+    # The lead's chat needs no report plugin, so a tool that is installed and not signed out is enough.
+    has_opencode=any(t["tool"]=="opencode" and t["installed"] and t["signed_in"]!=0 for t in board.autopilot.tools())
     with closing(board.ledger._connect()) as db:
+        qa=agents_page.factory_qa(db,project,qa_screen_state(active_at),seconds_shown(active_at) if active_at else None,
+                                  report["text"] if report else None)
         return {"sessions":agents_page.sessions(db,project,settings_overview.when),
-                "background":[agents_page.factory_lead(db,project,settings_overview.when),qa],
+                "background":[agents_page.factory_lead(db,project,settings_overview.when,has_opencode),qa],
                 "jobs":agents_page.scheduled_jobs(db,settings_overview.when)}
 
 @router.get("/api/alerts",response_model=page_api.Alerts)

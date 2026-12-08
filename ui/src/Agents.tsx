@@ -11,8 +11,14 @@ export default function Agents({ data }: { data: api.Agents }) {
       <Stack space="space.100">
         <Text weight="bold">Background agents</Text>
         <Table
-          head={["Agent", "State", "Last activity", "Detail"]}
-          rows={data.background.map((agent) => [agent.name, agent.state, agent.last_activity ?? "None yet", agent.detail ?? ""])}
+          head={["Agent", "State", "Last activity", "Detail", "Next step"]}
+          rows={data.background.map((agent) => [
+            agent.name,
+            agent.state,
+            agent.last_activity ?? "None yet",
+            agent.detail ?? "",
+            agent.link ? <a href={agent.link}>{agent.link_text}</a> : "",
+          ])}
           minWidth="800px"
         />
       </Stack>

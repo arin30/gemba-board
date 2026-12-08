@@ -120,6 +120,8 @@ class BackgroundAgent(BaseModel):
     state: str
     last_activity: str | None  # None when the agent did not act yet
     detail: str | None
+    link: str | None  # where the reader starts the agent or sees its work
+    link_text: str | None
 
 
 class Job(BaseModel):

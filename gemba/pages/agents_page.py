@@ -1,5 +1,6 @@
 """The data of the Agents page: each agent session, each background agent and each scheduled job of the board."""
 from gemba import jobs
+from gemba.agents import settings
 
 SESSIONS_SHOWN = 100
 
@@ -15,11 +16,25 @@ def sessions(db, project, shown):
             for r in rows]
 
 
-def factory_lead(db, project, shown):
-    """The agent that answers on the page "Talk to the factory". It runs only while it answers a message."""
+def factory_lead(db, project, shown, has_opencode):
+    """The agent that answers on the page "Talk to the factory". It runs only while it answers a message, and it
+    runs in OpenCode."""
     last = db.execute("SELECT MAX(created_at) FROM factory_messages WHERE project=? AND role='lead'", (project,)).fetchone()[0]
-    return {"name": "Factory lead", "state": "Answers when you write", "last_activity": shown(last) if last else None,
-            "detail": "Answers your messages on the page Talk to the factory."}
+    row = {"name": "Factory lead", "last_activity": shown(last) if last else None}
+    if not has_opencode:
+        return row | {"state": "Needs OpenCode", "link": None, "link_text": None,
+                      "detail": "Install OpenCode on the computer that runs the agents and sign in. The lead uses its low-cost models."}
+    return row | {"state": "Answers when you write", "detail": "It starts when you send a message.",
+                  "link": "/factory/talk", "link_text": "Talk to the factory"}
+
+
+def factory_qa(db, project, state, active, doing):
+    """The Factory QA Agent: one session that is always on while its setting is 1 (settings.py, qa_agent)."""
+    row = {"name": "Factory QA Agent", "last_activity": active}
+    if settings.get(db, project, "qa_agent"):
+        return row | {"state": state, "detail": doing, "link": "/alerts", "link_text": "See its work on Alerts"}
+    return row | {"state": "Off", "detail": "It looks for work that does not move and repairs the cause. It uses Claude Code.",
+                  "link": "/operations#settings-limits", "link_text": "Turn it on in Settings, Limits"}
 
 
 def scheduled_jobs(db, shown):
