@@ -59,19 +59,22 @@ The [quick start guide](docs/quick-start.md) has each step in detail.
 
 ## How it works
 
-```
- You add a work item
-        │
-        ▼
- ┌────────────┐   ┌────────────┐   ┌────────────┐   ┌────────────┐
- │    Plan    │──▶│   Build    │──▶│   Review   │──▶│   Merge    │
- │  an agent  │   │  an agent  │   │  a second  │   │ the board, │
- │ writes the │   │ opens the  │   │   agent    │   │ after the  │
- │    plan    │   │pull request│   │  reads it  │   │   checks   │
- └────────────┘   └────────────┘   └────────────┘   └────────────┘
-        │
-        ▼
- A question that needs a person goes to "My actions".
+```mermaid
+flowchart LR
+    add([You add a work item]) --> plan
+    plan["<b>Plan</b><br>an agent writes the plan"] --> build
+    build["<b>Build</b><br>an agent opens the pull request"] --> review
+    review["<b>Review</b><br>a second agent reads it"] --> merge
+    review -- changes needed --> build
+    merge["<b>Merge</b><br>the board, after the checks"] --> done([Completed])
+    plan -. a question that needs a person .-> you([My actions])
+    build -.-> you
+    review -.-> you
+
+    classDef stage fill:#ffffff,stroke:#111111,color:#111111
+    classDef person fill:#a4161a,stroke:#a4161a,color:#ffffff
+    class plan,build,review,merge stage
+    class add,you,done person
 ```
 
 Each agent is a usual session of your agent tool in `tmux`, in its own `git` worktree. The board starts the session,
