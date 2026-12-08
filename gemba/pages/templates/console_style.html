@@ -56,6 +56,8 @@ code { overflow-wrap:anywhere; padding:0 var(--space-1); border-radius:var(--rad
 pre code { padding:0; background:none; }
 /* A message is a filled box in its status color; its words stay in the text color. */
 .empty { border-radius:var(--radius-lg); padding:var(--space-4); background:var(--surface); color:var(--muted); }
+/* A field that the board refused. */
+input[aria-invalid="true"] { border:2px solid var(--blocked-text); background:var(--blocked-bg); }
 .error { border-radius:var(--radius-lg); padding:var(--space-4); background:var(--blocked-bg); }
 .report { border-top:1px solid var(--line); padding:var(--space-2) 0; margin:var(--space-4) 0; }
 .chart { width:min(100%,760px); min-width:560px; height:auto; }

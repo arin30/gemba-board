@@ -47,17 +47,18 @@
 {%- endif -%}
 </div>
 {%- endif %}
-{% if page=='login' %}<form action="{{origin}}/login" method="post"><label>Account <input name="name" autocomplete="username" required></label><label>Password <input name="password" type="password" autocomplete="current-password" required></label><button class="primary">Sign in</button></form>
+{% if page=='login' %}<form action="{{origin}}/login" method="post"><label>Account <input name="name" autocomplete="username"{% if error %} aria-invalid="true" autofocus{% endif %} required></label><label>Password <input name="password" type="password" autocomplete="current-password"{% if error %} aria-invalid="true"{% endif %} required></label><button class="primary">Sign in</button></form>
 <p><button type="button" data-passkey="sign-in">Sign in with a passkey</button> <span id="passkey-note" role="status"></span></p>
 <script src="/login/passkey.js" defer></script>
-{% elif page=='setup' %}<p>This board has no account. Make the first account. It is the owner of the project {{project_name}}.</p>
+{% elif page=='setup' %}{# The field that the board refused is red and has the cursor. #}
+{% macro mark(field) %}{% if wrong==field %} aria-invalid="true" autofocus{% endif %}{% endmacro %}<p>This board has no account. Make the first account. It is the owner of the project {{project_name}}.</p>
 <form action="/setup" method="post">
-<label>Set-up code <input name="code" autocomplete="off" value="{{fields.code}}" required></label>
+<label>Set-up code <input name="code"{{mark("code")}} autocomplete="off" value="{{fields.code}}" required></label>
 <p class="hint">The start command of the board prints this code.</p>
-<label>Account name <input name="name" autocomplete="username" value="{{fields.name}}" required></label>
-<label>Password, 12 characters or more <input name="password" type="password" autocomplete="new-password" minlength="12" required></label>
-<label>Repository on GitHub <input name="repository" placeholder="owner/name" value="{{fields.repository}}" required></label>
-<label>Work branch <input name="branch" value="{{fields.branch or 'main'}}" required></label>
+<label>Account name <input name="name"{{mark("name")}} autocomplete="username" value="{{fields.name}}" required></label>
+<label>Password, 12 characters or more <input name="password"{{mark("password")}} type="password" autocomplete="new-password" minlength="12" required></label>
+<label>Repository on GitHub <input name="repository"{{mark("repository")}} placeholder="owner/name" value="{{fields.repository}}" required></label>
+<label>Work branch <input name="branch"{{mark("branch")}} value="{{fields.branch or 'main'}}" required></label>
 <p class="hint">The agents make each pull request to this branch.</p>
 <button class="primary">Make the account</button></form>
 {% elif page=='setup_wait' %}<p role="status">The board checks this computer and your repository. This can take one minute.</p>

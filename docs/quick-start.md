@@ -90,7 +90,7 @@ You can open the page again at any time: http://localhost:8080/setup/checks .
 
 | Option | Default | Use |
 | --- | --- | --- |
-| `--data` | `gemba-data` | The folder for all data of the board. Make a copy of this folder as your backup. |
+| `--data` | `gemba-data` in the folder of the board | The folder for all data of the board. A board that you installed by hand, without `install.sh`, uses `gemba-data` in the folder where you start it. Make a copy of this folder as your backup. |
 | `--port` | `8080` | The port that the board listens on. |
 | `--host` | this computer only | The address that the board listens on. |
 | `--origin` | `http://localhost:<port>` | The address that people open. It must start with `https://` when other computers reach the board. |

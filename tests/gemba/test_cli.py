@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 
 from gemba import cli
@@ -74,3 +76,14 @@ def test_update_tells_when_the_board_was_installed_in_another_way(tmp_path, monk
     monkeypatch.setattr("sys.prefix", str(tmp_path / ".venv"))
     assert cli.main(["update"]) == 1
     assert "This board was not installed with install.sh." in capsys.readouterr().out
+
+
+def test_an_installed_board_finds_its_data_folder_from_any_other_folder(tmp_path, monkeypatch):
+    monkeypatch.delenv("GEMBA_DATA", raising=False)
+    monkeypatch.setattr(cli.sys, "prefix", str(tmp_path / "board" / ".venv"))
+    monkeypatch.chdir(tmp_path)
+    assert cli.default_data() == Path("gemba-data")  # not installed with install.sh: the folder of the start
+
+    (tmp_path / "board").mkdir()
+    (tmp_path / "board" / "install.sh").touch()
+    assert cli.default_data() == tmp_path / "board" / "gemba-data"

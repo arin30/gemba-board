@@ -50,6 +50,8 @@ async def setup(request:Request):
                                              project=board.primary,form=fields))
     except (ValueError,LedgerInvalid) as problem:
         response=board.page(request,"Set up the board","setup",project_name=board.primary,error=str(problem),
+                      # Only the check of the branch name is not a Refused: the autopilot settings make it.
+                      wrong=getattr(problem,"field","branch"),
                       fields={k:v for k,v in fields.items() if k in ("code","name","repository","branch")})
         response.status_code=400
         return response

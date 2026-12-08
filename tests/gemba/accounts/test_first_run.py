@@ -53,12 +53,16 @@ def test_a_wrong_set_up_code_makes_no_account(tmp_path):
 def test_a_field_that_is_not_correct_is_named_and_makes_no_account(tmp_path):
     app, client = new_board(tmp_path)
     code = first_run.setup_code(tmp_path)
-    for change, message in (({"password": "short"}, "Use a password of 12 characters or more."),
-                            ({"repository": "hello-world"}, "Give the repository as GitHub names it"),
-                            ({"name": "Maria Lopez"}, "Give the account a name of 1 to 40 letters"),
-                            ({"branch": "bad branch"}, "Give the work branch a name")):
+    for field, value, message in (("password", "short", "Use a password of 12 characters or more."),
+                                  ("repository", "hello-world", "Give the repository as GitHub names it"),
+                                  ("name", "Maria Lopez", "Give the account a name of 1 to 40 letters"),
+                                  ("branch", "bad branch", "Give the work branch a name")):
+        change = {field: value}
         refused = post(client, code=code, **dict(FORM, **change))
         assert refused.status_code == 400 and message in refused.text, change
+        # Only the refused field is marked, and the cursor goes to it.
+        assert refused.text.count('aria-invalid="true" autofocus') == 1, change
+        assert f'<input name="{field}" aria-invalid="true" autofocus' in refused.text, change
         assert first_run.needed(app.state.access), change
     # The message stands out, and the typed code, name and repository come back in the form. The password does not.
     assert '<p role="alert" class="error">' in refused.text and f'value="{code}"' in refused.text

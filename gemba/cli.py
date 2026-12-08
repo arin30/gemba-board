@@ -23,13 +23,22 @@ from gemba.work.protection import GPG, _fingerprint
 from gemba.pages.web import create_app
 
 
+def default_data():
+    """The data folder when the option --data is not given: $GEMBA_DATA, or gemba-data in the folder of a board that
+    install.sh installed, or gemba-data in this folder. The installed board thus finds its data from any folder."""
+    if os.environ.get("GEMBA_DATA"):
+        return Path(os.environ["GEMBA_DATA"])
+    installed = Path(sys.prefix).parent
+    return (installed if (installed / "install.sh").exists() else Path()) / "gemba-data"
+
+
 def serve_options(argv=None):
     parser = argparse.ArgumentParser(prog="gemba", description="Run the Gemba Board.")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("update", help="get the newest board, for a board that install.sh installed")
     serve = commands.add_parser("serve", help="start the board and its scheduled jobs")
-    serve.add_argument("--data", type=Path, default=Path(os.environ.get("GEMBA_DATA", "gemba-data")),
-                       help="the data folder (default: $GEMBA_DATA, or gemba-data in this folder)")
+    serve.add_argument("--data", type=Path, default=default_data(),
+                       help="the data folder (default: $GEMBA_DATA, or gemba-data in the folder of the board)")
     serve.add_argument("--host", default="127.0.0.1",
                        help="the address to listen on (default: 127.0.0.1, this computer only)")
     serve.add_argument("--port", type=int, default=8080)
