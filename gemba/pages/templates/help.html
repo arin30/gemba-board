@@ -466,6 +466,25 @@
 <p class="help-who"><strong>Who:</strong> Owner.</p>
 </section>
 
+<section id="help-plans" data-forms="/plans">
+<h3>Give the factory a plan</h3>
+<p>On the page Plans, you give the factory a plan in the form that you have it: a document, slides, a picture, a spreadsheet or text.</p>
+<ol>
+<li>Choose the files of the plan. You can choose as many as 20 files.</li>
+<li>Write a note when the files do not tell all that the factory must know.</li>
+<li>Push "Give the plan to the factory".</li>
+</ol>
+<p>The board puts the files on the machine that runs the agents and adds one work item. An agent reads the files and asks you its questions in My actions. Then it splits the plan into work items.</p>
+</section>
+<section id="help-code" data-forms="/api/code/pull /api/code/save">
+<h3>Read and change the code</h3>
+<p>The page Code shows the files of the repository of the project, as they are on the machine that runs the agents.</p>
+<ul>
+<li>"On GitHub" is the work branch as it is on GitHub. Push "Pull from GitHub" to get the newest commits.</li>
+<li>"Local" is the worktree of one agent session. The mark "Local" shows each file that GitHub does not have yet.</li>
+</ul>
+<p>Push "Edit" to change a file. A save in the copy "On GitHub" makes one commit on the work branch and sends it to GitHub at once. A save in a local copy changes the file only in the worktree of that session.</p>
+</section>
 <section id="help-factory-talk" data-forms="/api/factory/talk /api/factory/talk/clear">
 <h3>Talk to the factory</h3>
 <p>Your conversation with the factory lead. The lead is a free model (GLM 5.3 Flash Free through opencode) in the agent container. The work that it records goes to the autopilot's agents and their stronger models. Each answer uses the board's state at that time: the open items with their detail, the agent runs with their reports and the end of their terminals, the plan usage, the autopilot's queue, the merges, your open actions and the newest board events.</p>

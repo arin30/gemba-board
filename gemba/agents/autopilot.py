@@ -61,6 +61,7 @@ import argparse
 from contextlib import closing
 from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
+import base64
 import json
 import os
 from pathlib import Path
@@ -516,6 +517,15 @@ class Host:
     def pull(self, repository, branch):
         """Make the copy of the project on the machine the same as the work branch on GitHub. Returns its commit."""
         return self.run("pull", repository, branch, timeout=300).strip()
+
+    def files(self, repository, branch, action, **request):
+        """The files of the project on the machine, for the Code page: `action` is list, read or save, and the
+        answer is what agent_host/project_files.py prints for it."""
+        return json.loads(self.run("files", repository, branch, action, stdin=json.dumps(request), timeout=120))
+
+    def plan_file(self, upload, name, content):
+        """Keep one file of an uploaded plan on the machine, in ~/gemba-plans/<upload>. `content` is bytes."""
+        self.run("plan-file", upload, name, stdin=base64.b64encode(content).decode(), timeout=300)
 
     def install_plugin(self, tool):
         """Register the report plugin of the board in the tool. A second call changes nothing."""

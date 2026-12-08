@@ -52,7 +52,8 @@ def feeds_step(data, origin):
 
 def code_measure_step(data, origin):
     """Measure the code of each project that has a repository (own_scan.py). A project whose work branch has no new
-    commit keeps its report, and the board then gets no files."""
+    commit keeps its report, and the board then gets no files. The job also pulls the copy of the project on the
+    agent machine, so that the Code page and the factory lead read the work branch as it is on GitHub."""
     ledger = Ledger(data / "work.sqlite")
     autopilot, host = Autopilot(ledger), agent_host(ledger, data)
     with closing(ledger._connect()) as db:
@@ -61,6 +62,7 @@ def code_measure_step(data, origin):
             repository, branch = autopilot.target(project)
             if repository:
                 own_scan.refresh(db, host, project, repository, branch, datetime.now(timezone.utc).isoformat(timespec="seconds"))
+                host.pull(repository, branch)
 
 
 def commits_behind(folder):

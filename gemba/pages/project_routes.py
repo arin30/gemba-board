@@ -1,0 +1,157 @@
+"""The routes of the pages about the project's own files: Code and Plans.
+
+Code shows the copies of the repository on the agent machine (agent_host/project_files.py): the copy of the work
+branch as it is on GitHub, and the worktree of each agent session. Plans takes the files of a plan from the owner,
+puts them on the agent machine and adds one work item, so that a plan session reads them and asks its questions.
+"""
+import re
+import secrets
+import time
+
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import RedirectResponse
+from starlette.concurrency import run_in_threadpool
+
+from gemba.agents.autopilot import HostError, agent_host
+from gemba.pages import chat_format, page_api
+from gemba.work.ledger import LedgerInvalid
+
+router = APIRouter()
+PLAN_ORIGIN = "board:plan/"
+PLAN_FILES = 20  # the files of one upload
+PLAN_TEXT = """The owner uploaded a plan on the page Plans of the board.
+
+The files are on the agent machine, in the folder ~/gemba-plans/{upload}:
+{files}
+
+Note of the owner: {note}
+
+Read each file before you plan. A .docx, .pptx or .xlsx file is a zip archive of XML files: unpack it in a temporary \
+folder to read its text and its pictures. Look at each picture. Then ask the owner each question that the plan leaves \
+open, and split the plan into work items that the factory can build."""
+
+
+def host_of(request):
+    return request.app.state.factory_host or agent_host(request.app.state.board.ledger, request.app.state.board.root)
+
+
+@router.get("/code")
+@router.get("/plans")
+def project_page(request: Request):
+    board = request.app.state.board
+    board.actor(request, "operate")
+    return board.react_page(request)
+
+
+# ---- Code ----
+
+@router.get("/api/code", response_model=page_api.Code)
+async def api_code(request: Request, copy: str = "", path: str = ""):
+    """The copies of the project, the files of the chosen copy and, with a path, one file."""
+    board = request.app.state.board
+    board.actor(request, "operate")
+    repository, branch = board.autopilot.target(request.state.project)
+    page = {"repository": repository, "branch": branch, "copies": [], "shown": "", "files": [], "changed": [],
+            "path": path, "file": None, "error": None, "csrf": request.state.session["csrf"]}
+    if not repository:
+        return {**page, "error": "This project has no repository. Give it one on the Settings page."}
+    host = host_of(request)
+    try:
+        listing = await run_in_threadpool(host.files, repository, branch, "list", copy=copy)
+        page.update(copies=listing["copies"], shown=listing["copy"], files=listing["files"], changed=listing["changed"])
+        if path and page["copies"]:
+            file = await run_in_threadpool(host.files, repository, branch, "read", copy=page["shown"], path=path)
+            # A Markdown file also comes as HTML that chat_format.py made safe.
+            page["file"] = {**file, "html": chat_format.formatted(file["text"]) if path.lower().endswith(".md") else None}
+    except (HostError, ValueError, OSError) as problem:
+        page["error"] = f"The machine that runs the agents did not answer: {problem}"
+    return page
+
+
+@router.post("/api/code/pull")
+async def code_pull(request: Request):
+    """Make the copy of the project the same as the work branch on GitHub."""
+    board = request.app.state.board
+    await board.write_form(request, "operate")
+    repository, branch = board.autopilot.target(request.state.project)
+    try:
+        return {"commit": await run_in_threadpool(host_of(request).pull, repository, branch)}
+    except (HostError, OSError) as problem:
+        raise HTTPException(409, f"The pull failed: {problem}")
+
+
+@router.post("/api/code/save")
+async def code_save(request: Request):
+    """Save one file. In the copy of GitHub, the save is one commit on the work branch, pushed at once."""
+    board = request.app.state.board
+    who, f = await board.write_form(request, "operate")
+    repository, branch = board.autopilot.target(request.state.project)
+    try:
+        return await run_in_threadpool(lambda: host_of(request).files(
+            repository, branch, "save", copy=str(f.get("copy", "")), path=str(f.get("path", "")),
+            text=str(f.get("text", "")), author=who))
+    except (HostError, OSError) as problem:
+        raise HTTPException(409, str(problem))
+
+
+# ---- Plans ----
+
+@router.get("/api/plans", response_model=page_api.Plans)
+def api_plans(request: Request):
+    board = request.app.state.board
+    board.actor(request, "operate")
+    plans = [{"id": w["id"], "title": w["title"], "state": w["state"].replace("_", " ").capitalize(), "created_at": w["created_at"]}
+             for w in board.ledger.list_work(request.state.project) if (w["origin"] or "").startswith(PLAN_ORIGIN)]
+    return {"plans": plans, "csrf": request.state.session["csrf"], "key": secrets.token_urlsafe(20)}
+
+
+def file_name(name):
+    """The name of an uploaded file as the agent machine keeps it: only the characters of a usual file name."""
+    name = re.sub(r"[^A-Za-z0-9._-]+", "-", name.rsplit("/", 1)[-1].rsplit("\\", 1)[-1]).strip("-.")
+    return name[:120] or "file"
+
+
+def plan_form(f):
+    """The files and the note of the form. Refuses a form with nothing in it, or with too many files."""
+    files = [file for file in f.getlist("files") if getattr(file, "filename", "")]
+    note = str(f.get("note", "")).strip()
+    if not files and not note:
+        raise HTTPException(400, "Choose one file or more, or write the plan in the note.")
+    if len(files) > PLAN_FILES:
+        raise HTTPException(400, f"Upload {PLAN_FILES} files or fewer at one time.")
+    return files, note
+
+
+async def put_plan_files(host, upload, files):
+    """Put each file on the agent machine. Returns the names that the machine keeps them under."""
+    names = []
+    for file in files:
+        # Two files with the same name get a number, so that the second does not replace the first.
+        name = file_name(file.filename)
+        if name in names:
+            name = f"{len(names) + 1}-{name}"
+        await run_in_threadpool(host.plan_file, upload, name, await file.read())
+        names.append(name)
+    return names
+
+
+@router.post("/plans")
+async def plan_upload(request: Request):
+    """The owner uploads the files of a plan. The board puts them on the agent machine and adds one work item."""
+    board = request.app.state.board
+    who, f = await board.write_form(request, "operate")
+    files, note = plan_form(f)
+    upload = time.strftime("%Y%m%d-") + secrets.token_hex(4)
+    try:
+        names = await put_plan_files(host_of(request), upload, files)
+    except (HostError, OSError) as problem:
+        raise HTTPException(409, f"The board could not put the files on the machine that runs the agents: {problem}")
+    title = str(f.get("title", "")).strip() or (f"Plan: {files[0].filename}" if files else "Plan")
+    detail = PLAN_TEXT.format(upload=upload, files="\n".join(f"- {name}" for name in names) or "- no files",
+                              note=note or "none")
+    try:
+        board.ledger.capture(request.state.project, who, str(f.get("key", "")), title[:200], detail=detail,
+                             origin=PLAN_ORIGIN + upload)
+    except LedgerInvalid as problem:
+        raise HTTPException(400, str(problem))
+    return RedirectResponse("/plans", 303)

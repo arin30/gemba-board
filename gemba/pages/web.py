@@ -10,7 +10,7 @@ from gemba.accounts.access import Access
 from gemba.agents.autopilot import Autopilot, Host
 from gemba.agents.factory_chat import FactoryChat
 from gemba.measures.quality import Quality
-from gemba.pages import (account_routes, boundary, factory_routes, help_routes, measures_routes, roadmap_routes,
+from gemba.pages import (account_routes, boundary, factory_routes, help_routes, measures_routes, project_routes, roadmap_routes,
                          settings_routes, shell_routes, work_routes)
 from gemba.pages.board import BUNDLE, Board
 from gemba.work.ledger import Ledger, identity
@@ -51,7 +51,7 @@ def create_app(*, root, project, origin, feed_resolver=None, upstream_crypto=Non
     boundary.install(app)
     # The files of the built React pages. A page gets its one document from Board.react_page.
     app.mount("/ui/assets",StaticFiles(directory=BUNDLE/"assets",check_dir=False))
-    for routes in (shell_routes,work_routes,measures_routes,roadmap_routes,help_routes,factory_routes,account_routes,
+    for routes in (shell_routes,work_routes,measures_routes,roadmap_routes,help_routes,factory_routes,account_routes,project_routes,
                    settings_routes):
         app.include_router(routes.router)
     return app

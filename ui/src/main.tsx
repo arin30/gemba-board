@@ -8,6 +8,7 @@ import { setGlobalTheme } from "@atlaskit/tokens/set-global-theme";
 import type * as api from "./api";
 import Agents from "./Agents";
 import Alerts from "./Alerts";
+import Code from "./Code";
 import Departments from "./Departments";
 import FactoryTalk from "./FactoryTalk";
 import Measures from "./Measures";
@@ -17,6 +18,7 @@ import Settings from "./Settings";
 import Quality from "./Quality";
 import Improvements from "./Improvements";
 import PersonalSettings from "./PersonalSettings";
+import Plans from "./Plans";
 import Roadmap from "./Roadmap";
 import Search from "./Search";
 import Shell from "./Shell";
@@ -66,6 +68,17 @@ const pages: Record<string, { title: string; section: "Work" | "Measures" | "Man
     title: "Alerts",
     section: "Manage",
     draw: async () => <Alerts data={await load<api.Alerts>("/api/alerts")} />,
+  },
+  "/code": {
+    title: "Code",
+    section: "Work",
+    // The address names the copy of the repository and the file.
+    draw: async () => <Code data={await load<api.Code>("/api/code" + location.search)} />,
+  },
+  "/plans": {
+    title: "Plans",
+    section: "Work",
+    draw: async () => <Plans data={await load<api.Plans>("/api/plans")} />,
   },
   "/departments": {
     title: "Departments",

@@ -85,6 +85,8 @@ reads its report and decides the next step. [How the factory works](docs/autopil
 | **Factory floor** | One page shows what the agents do now, what they finished and what comes next. |
 | **Autopilot** | The board starts the sessions, limits how many run and stops at your usage limit. |
 | **Your tools** | Claude Code, Codex, Antigravity and OpenCode. One [adapter file](gemba/agents/agent_host/harnesses/README.md) adds a tool. |
+| **Plans** | Give the factory a plan as it is: Word, PowerPoint, PDF, pictures or text. An agent reads it and asks you its questions. |
+| **Code** | Read the repository on the board: the work branch as it is on GitHub, and the local work of each agent. Change a file and save it. |
 | **Agents page** | Each session with its model, each background agent and each scheduled job. |
 | **Nodes** | Run the agents on this computer, or on [other machines](docs/nodes.md) through SSH. |
 | **Accounts and roles** | Owner, maintainer, member and viewer. You manage them in [Settings](docs/roles.md). |

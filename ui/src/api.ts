@@ -723,6 +723,46 @@ export type PersonalSettings = {
   undo: ItemForm | null;
 };
 
+export type CodeCopy = {
+  name: string;
+  commit: string;
+  ahead: number;
+  changed: number;
+};
+
+export type CodeFile = {
+  text: string;
+  html: string | null;
+  binary: boolean;
+  too_large: boolean;
+};
+
+export type Code = {
+  repository: string;
+  branch: string;
+  copies: CodeCopy[];
+  shown: string;
+  files: string[];
+  changed: string[];
+  path: string;
+  file: CodeFile | null;
+  error: string | null;
+  csrf: string;
+};
+
+export type Plan = {
+  id: number;
+  title: string;
+  state: string;
+  created_at: string;
+};
+
+export type Plans = {
+  plans: Plan[];
+  csrf: string;
+  key: string;
+};
+
 // The name of each state of a work item, from work_item.STATE_WORDS.
 export const stateNames: { [state: string]: string } = {
   "needs_triage": "New request",

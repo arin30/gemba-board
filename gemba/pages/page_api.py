@@ -783,3 +783,45 @@ class PersonalSettings(BaseModel):
     user: str  # the account name, which the device shows for a new passkey
     passkey_user: str  # the identifier that the device stores for the account
     undo: ItemForm | None  # puts back the choices that the save replaced
+
+
+class CodeCopy(BaseModel):
+    """One copy of the repository on the agent machine."""
+    name: str  # "github" for the copy of the work branch on GitHub, or the name of an agent session, such as gf-12
+    commit: str
+    ahead: int  # the commits that the work branch on GitHub does not have
+    changed: int  # the files with a change that no commit holds
+
+
+class CodeFile(BaseModel):
+    text: str
+    html: str | None  # a Markdown file as HTML that chat_format.py made safe
+    binary: bool
+    too_large: bool
+
+
+class Code(BaseModel):
+    """The Code page: the copies of the project, the files of one copy and one file."""
+    repository: str
+    branch: str
+    copies: list[CodeCopy]
+    shown: str  # the name of the copy that the page shows
+    files: list[str]
+    changed: list[str]  # the files of this copy that differ from the work branch on GitHub
+    path: str
+    file: CodeFile | None
+    error: str | None
+    csrf: str
+
+
+class Plan(BaseModel):
+    id: int  # the work item that the upload made
+    title: str
+    state: str  # the state of the item, as the page shows it, for example "Needs triage"
+    created_at: str
+
+
+class Plans(BaseModel):
+    plans: list[Plan]
+    csrf: str
+    key: str

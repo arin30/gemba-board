@@ -6,6 +6,7 @@ import Breadcrumbs, { BreadcrumbsItem } from "@atlaskit/breadcrumbs";
 import { DropdownItem, DropdownItemGroup } from "@atlaskit/dropdown-menu";
 import { DropdownMenu } from "@atlaskit/dropdown-menu/dropdown-menu";
 import Heading from "@atlaskit/heading";
+import AngleBracketsIcon from "@atlaskit/icon/core/angle-brackets";
 import BoardIcon from "@atlaskit/icon/core/board";
 import ChartBarIcon from "@atlaskit/icon/core/chart-bar";
 import ChartTrendUpIcon from "@atlaskit/icon/core/chart-trend-up";
@@ -19,6 +20,7 @@ import RoadmapIcon from "@atlaskit/icon/core/roadmap";
 import SettingsIcon from "@atlaskit/icon/core/settings";
 import ShieldIcon from "@atlaskit/icon/core/shield";
 import TaskIcon from "@atlaskit/icon/core/task";
+import UploadIcon from "@atlaskit/icon/core/upload";
 import WarningIcon from "@atlaskit/icon/core/warning";
 import Lozenge from "@atlaskit/lozenge";
 import { Main } from "@atlaskit/navigation-system/layout/main";
@@ -61,7 +63,8 @@ function isCurrent(href: string) {
   // The completed to-dos are a part of My actions.
   if (link.pathname === "/") return link.searchParams.get("view") === (here.get("view") === "completed" ? "actions" : here.get("view"));
   if (link.pathname === "/measures") return link.searchParams.get("area") === here.get("area");
-  if (link.pathname === "/roadmap") return true;
+  // The Code page names the copy and the file in its address.
+  if (link.pathname === "/roadmap" || link.pathname === "/code") return true;
   return link.search === location.search;
 }
 
@@ -88,6 +91,8 @@ function Menu({ shell }: { shell: api.Shell }) {
           <MenuLink href="/?view=triage" icon={FilterIcon} count={shell.triage}>New requests</MenuLink>
           <MenuLink href="/?view=actions" icon={TaskIcon} count={shell.actions}>My actions</MenuLink>
           {shell.can_operate && <MenuLink href="/factory/talk" icon={CommentIcon}>Talk to the factory</MenuLink>}
+          {shell.can_operate && <MenuLink href="/plans" icon={UploadIcon}>Plans</MenuLink>}
+          {shell.can_operate && <MenuLink href="/code" icon={AngleBracketsIcon}>Code</MenuLink>}
           <MenuLink href="/roadmap" icon={RoadmapIcon}>Roadmap</MenuLink>
           <MenuLink href="/improvements" icon={ChartTrendUpIcon}>Improvements</MenuLink>
         </MenuList>

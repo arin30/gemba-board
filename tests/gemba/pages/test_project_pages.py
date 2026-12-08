@@ -1,0 +1,95 @@
+import time
+
+from fastapi.testclient import TestClient
+
+from gemba.accounts.access import password_hash
+from gemba.agents.autopilot import HostError
+from gemba.pages.web import create_app
+
+ORIGIN = "http://localhost:8080"
+
+
+class AgentMachine:
+    """Stands for the machine that runs the agents: what gemba-session files and plan-file do."""
+
+    def __init__(self):
+        self.requests, self.plan_files = [], {}
+
+    def files(self, repository, branch, action, **request):
+        self.requests.append((repository, branch, action, request))
+        if action == "list":
+            return {"copies": [{"name": "github", "commit": "abc1234", "ahead": 0, "changed": 0}], "copy": "github",
+                    "files": ["README.md", "app/main.py"], "changed": []}
+        if action == "read":
+            return {"text": "# Title\n\nSome **bold** text.", "binary": False, "too_large": False}
+        if request["path"] == "protected.md":
+            raise HostError("GitHub refused the change, and the board took it back.")
+        return {"saved": "github"}
+
+    def plan_file(self, upload, name, content):
+        self.plan_files[name] = (upload, content)
+
+
+def owner_board(tmp_path):
+    """A board with a repository whose owner is signed in. Returns the app, the client, the machine and the token
+    that each form carries."""
+    app = create_app(root=tmp_path, project="P", origin=ORIGIN)
+    app.state.workflow.register_project("P", "admin", "register", revision=1, steward="owner", repos=["octocat/hello"], hosts=[])
+    app.state.access.enroll("owner", password_hash("long test password"), "P", "owner")
+    app.state.factory_host = machine = AgentMachine()
+    client = TestClient(app, base_url=ORIGIN, follow_redirects=False)
+    client.post("/login", data={"name": "owner", "password": "long test password"}, headers={"origin": ORIGIN})
+    return app, client, machine, client.get("/api/shell").json()["csrf"]
+
+
+def test_the_code_page_shows_the_copies_the_files_and_a_markdown_file_formatted(tmp_path):
+    app, client, machine, csrf = owner_board(tmp_path)
+
+    page = client.get("/api/code", params={"path": "README.md"}).json()
+
+    assert (page["repository"], page["shown"], page["files"]) == ("octocat/hello", "github", ["README.md", "app/main.py"])
+    assert page["file"]["text"].startswith("# Title") and "<strong>bold</strong>" in page["file"]["html"]
+    # A file that is not Markdown comes as text only.
+    assert client.get("/api/code", params={"path": "app/main.py"}).json()["file"]["html"] is None
+
+
+def test_a_save_goes_to_the_machine_with_the_name_of_the_account(tmp_path):
+    app, client, machine, csrf = owner_board(tmp_path)
+    form = {"csrf": csrf, "key": "save-1", "copy": "github", "path": "README.md", "text": "# New\n"}
+
+    saved = client.post("/api/code/save", data=form, headers={"origin": ORIGIN})
+
+    assert saved.json() == {"saved": "github"}
+    assert machine.requests[-1] == ("octocat/hello", "dev", "save",
+                                    {"copy": "github", "path": "README.md", "text": "# New\n", "author": "owner"})
+    # The reason of a refused save reaches the page.
+    refused = client.post("/api/code/save", data=dict(form, path="protected.md"), headers={"origin": ORIGIN, "accept": "application/json"})
+    assert refused.status_code == 409 and "GitHub refused the change" in refused.json()["detail"]
+
+
+def test_an_uploaded_plan_puts_its_files_on_the_machine_and_adds_one_work_item(tmp_path):
+    app, client, machine, csrf = owner_board(tmp_path)
+
+    done = client.post("/plans", data={"csrf": csrf, "key": "plan-1", "note": "Start with the sign-in."},
+                       files=[("files", ("Road map (v2).docx", b"docx bytes")), ("files", ("screen.png", b"png bytes"))],
+                       headers={"origin": ORIGIN})
+
+    assert done.status_code == 303 and done.headers["location"] == "/plans"
+    # The names are safe for a path, and the content is the same.
+    assert set(machine.plan_files) == {"Road-map-v2-.docx", "screen.png"}
+    upload, content = machine.plan_files["screen.png"]
+    assert content == b"png bytes"
+    work = app.state.ledger.list_work("P")[0]
+    assert work["title"] == "Plan: Road map (v2).docx"
+    assert f"~/gemba-plans/{upload}" in work["detail"] and "- Road-map-v2-.docx" in work["detail"]
+    assert "Note of the owner: Start with the sign-in." in work["detail"]
+    assert [plan["id"] for plan in client.get("/api/plans").json()["plans"]] == [work["id"]]
+
+
+def test_a_viewer_cannot_read_the_code_or_upload_a_plan(tmp_path):
+    app, client, machine, csrf = owner_board(tmp_path)
+    app.state.access.enroll("viewer", password_hash("long test password"), "P", "viewer", int(time.time()) + 600)
+    viewer = TestClient(app, base_url=ORIGIN, follow_redirects=False)
+    viewer.post("/login", data={"name": "viewer", "password": "long test password"}, headers={"origin": ORIGIN})
+    assert viewer.get("/api/code").status_code == 403 and viewer.get("/api/plans").status_code == 403
+    assert machine.requests == []

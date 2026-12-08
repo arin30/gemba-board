@@ -78,6 +78,12 @@
 #                        makes the copy of the project on this machine, ~/gemba-project/<repository>, the same as
 #                        the work branch on GitHub, and prints the commit of the copy. The factory lead reads the
 #                        files of this copy. No session works in it
+#   files <repository> <work branch> <list|read|save>
+#                        the request as JSON on stdin: the files of the project for the Code page of the board
+#                        (project_files.py tells each request and each answer)
+#   plan-file <upload> <file name>
+#                        the content in base64 on stdin: keeps one file of a plan that the owner uploaded on the
+#                        Plans page, in ~/gemba-plans/<upload>. The plan session of the item reads the files there
 #   install-plugin <tool>
 #                        registers the report plugin of the board (gemba_plugin.py, an MCP server) in the tool's own
 #                        configuration, for this user. A second call changes nothing
@@ -108,7 +114,9 @@ if [[ "$verb" == merge-pr ]]; then
   number=$tool commit=$repository repository=$name base=
 elif [[ "$verb" == open-prs || "$verb" == set-secret ]]; then
   repository=$name
-elif [[ "$verb" == check || "$verb" == source || "$verb" == pull || "$verb" == chat ]]; then
+elif [[ "$verb" == files ]]; then
+  action=$repository repository=$name base=$tool
+elif [[ "$verb" == check || "$verb" == source || "$verb" == pull || "$verb" == chat || "$verb" == plan-file ]]; then
   repository=$name base=$tool
 elif [[ "$verb" != merge-pr && "$verb" != list && "$verb" != usage && "$verb" != tokens && "$verb" != tools && "$verb" != update && "$verb" != install-plugin && "$verb" != chat ]]; then
   [[ "$name" =~ ^(gf-[0-9]+(-plan|-review)?|factory-qa)$ ]] || { echo "bad session name" >&2; exit 2; }
@@ -116,7 +124,7 @@ fi
 dir=~/gemba-sessions/"$name"
 # start saves the repository, the work branch, the model and the effort of the session in its folder. Each later verb
 # reads them there.
-if [[ "$verb" != start && "$verb" != open-prs && "$verb" != set-secret && "$verb" != merge-pr && "$verb" != check && "$verb" != source && "$verb" != pull && "$verb" != chat ]]; then
+if [[ "$verb" != start && "$verb" != open-prs && "$verb" != set-secret && "$verb" != merge-pr && "$verb" != check && "$verb" != source && "$verb" != pull && "$verb" != chat && "$verb" != files && "$verb" != plan-file ]]; then
   repository=$(cat "$dir/repository" 2>/dev/null || true)
   base=$(cat "$dir/base" 2>/dev/null || true)
   model=$(cat "$dir/model" 2>/dev/null || true)
@@ -125,6 +133,13 @@ fi
 # The names go into paths and commands, so only the characters of a usual name pass.
 [[ -z "${model:-}" || "$model" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || { echo "bad model" >&2; exit 2; }
 [[ -z "${effort:-}" || "$effort" =~ ^[a-z]+$ ]] || { echo "bad effort" >&2; exit 2; }
+if [[ "$verb" == plan-file ]]; then
+  # The two words are the upload and the name of the file. They go into a path.
+  [[ "$repository" =~ ^[a-z0-9-]+$ && "$base" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || { echo "bad plan file" >&2; exit 2; }
+  mkdir -p ~/gemba-plans/"$repository"
+  base64 -d > ~/gemba-plans/"$repository"/"$base"
+  exit 0
+fi
 [[ -z "$repository" || "$repository" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9_][A-Za-z0-9_.-]*$ ]] || { echo "bad repository" >&2; exit 2; }
 [[ -z "$base" || "$base" =~ ^[A-Za-z0-9][A-Za-z0-9._/-]*$ ]] || { echo "bad work branch" >&2; exit 2; }
 # The checkout of the repository, and the folder of all worktrees. Each session works in a worktree of its own. The
@@ -487,6 +502,11 @@ print(json.dumps({"open": json.load(sys.stdin), "published": published}))' ~/gem
     [[ -n "$repository" && -n "$base" ]] || { echo "pull needs the repository and the work branch" >&2; exit 2; }
     pull_project
     git -C "$project" rev-parse HEAD
+    ;;
+  files)
+    [[ -n "$repository" && -n "$base" && "$action" =~ ^(list|read|save)$ ]] || { echo "files needs the repository, the work branch and list, read or save" >&2; exit 2; }
+    export GIT_TERMINAL_PROMPT=0
+    python3 -I "$here/project_files.py" "$action" "$project" "$worktrees" "$base"
     ;;
   install-plugin)
     # The second word is the tool here, not a session.

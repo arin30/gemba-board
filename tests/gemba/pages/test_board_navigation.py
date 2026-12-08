@@ -50,12 +50,12 @@ def test_each_role_can_navigate_all_its_listed_views(tmp_path):
         # template and in ui/src/Shell.tsx, and the two must list the same links.
         react_menu = set(re.findall(r'<MenuLink href="([^"]+)"', (Path(__file__).resolve().parents[3] / "ui/src/Shell.tsx").read_text()))
         # Only a reader with the "operate" grant gets the links to talk to the factory and to the alerts.
-        hidden = set() if role == "owner" else {"/factory/talk", "/alerts", "/agents"}
+        hidden = set() if role == "owner" else {"/factory/talk", "/alerts", "/agents", "/plans", "/code"}
         assert menu.links == react_menu - hidden
         # React draws these pages and their menu in the browser.
         react_pages = {"/", "/?view=triage", "/?view=actions", "/departments", "/measures?area=QA",
                        "/measures?area=Factory%20flow", "/measures?area=Usage",
-                       "/operations", "/roadmap", "/help", "/improvements", "/alerts", "/agents", "/factory/talk"}
+                       "/operations", "/roadmap", "/help", "/improvements", "/alerts", "/agents", "/factory/talk", "/plans", "/code"}
         for target in menu.links - react_pages:
             page = client.get(target)
             assert page.status_code == 200, target

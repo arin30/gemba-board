@@ -20,6 +20,11 @@ from gemba.work.protection import Held
 SIGN_IN_PATHS=("/login","/login/passkey.js","/login/challenge","/login/passkey","/setup")
 
 
+# The forms that are not a small form of text: the content type and the largest size in bytes. Each other form
+# is application/x-www-form-urlencoded and has 32768 bytes or less.
+LARGE_FORMS={"/plans":("multipart/form-data",64*1024*1024),"/api/code/save":("application/x-www-form-urlencoded",4*1024*1024)}
+
+
 def scope_changed(request):
     # The session ended, switched project, rotated its form token or lost read access since the request began.
     board=request.app.state.board
@@ -41,10 +46,11 @@ def refused_at_boundary(request):
         return HTMLResponse(f'The board accepts a form only from its own address. Open <a href="{origin}">{origin}</a> '
                             "and send the form again. To use another address, start the board with the option "
                             "--origin and that address.",status_code=403)
-    if request.headers.get("content-type","").split(";")[0]!="application/x-www-form-urlencoded":
+    kind,limit=LARGE_FORMS.get(request.url.path,("application/x-www-form-urlencoded",32768))
+    if request.headers.get("content-type","").split(";")[0]!=kind:
         return HTMLResponse("Form data required",status_code=415)
     size=request.headers.get("content-length","")
-    if not size.isdigit() or len(size)>10 or int(size)>32768:
+    if not size.isdigit() or len(size)>10 or int(size)>limit:
         return HTMLResponse("Form exceeds limit. Go back, shorten the text and send it again.",status_code=413)
     return None
 

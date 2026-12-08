@@ -14,7 +14,9 @@ TABLE_RULE = re.compile(r"\|?[\s:|-]+\|?")
 
 
 def inline(text):
-    """Bold, inline code and https links in one escaped line."""
+    """Bold, inline code and https links in one escaped line. A picture shows as its text: the page loads no
+    picture from another site."""
+    text = re.sub(r"!\[([^\]]*)\]\([^)\s]*\)", r"\1", text)
     text = re.sub(r"`([^`]+)`", r"<code>\1</code>", text)
     text = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", text)
     return re.sub(r"\[([^\]]+)\]\((https?://[^\s)]+)\)", r'<a href="\2">\1</a>', text)

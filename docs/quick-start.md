@@ -81,9 +81,11 @@ You can open the page again at any time: http://localhost:8080/setup/checks .
 ## 5. Give the factory work
 
 1. On the page "Check the set-up", turn the autopilot on.
-2. On the Factory floor, add a work item. Write what you want and how you know that it is done.
+2. On the Factory floor, add a work item. Write what you want and how you know that it is done. If you have a
+   plan as a document, slides or pictures, give the files to the factory on the page Plans.
 3. The board starts a session that plans the item. Then sessions build it, review it and merge the pull request.
-4. The Agents page shows each session, each background agent and each scheduled job.
+4. The Agents page shows each session, each background agent and each scheduled job. The Code page shows the
+   files of your repository: the work branch as it is on GitHub, and the local work of each agent.
 5. My actions shows each question that needs you. You get nothing there when the agents can decide.
 
 ## 6. Options of `gemba serve`
