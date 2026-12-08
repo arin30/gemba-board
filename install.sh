@@ -5,7 +5,7 @@
 #
 # The script installs the programs that are missing (on Debian, Ubuntu and Raspberry Pi OS with apt, on macOS with
 # Homebrew), gets the code into ~/gemba-board, builds the pages, installs the board and starts it. A second run
-# updates the board. The page "Check the set-up" of the board then names each step that only you can do: the
+# updates the board, and so does the command: gemba update. The page "Check the set-up" of the board then names each step that only you can do: the
 # sign-in of gh and of your agent tool.
 #
 # GEMBA_DIR names another folder. GEMBA_NO_START=1 installs the board and does not start it.
@@ -107,6 +107,7 @@ python3 -m venv .venv
 if missing claude && missing codex && missing agy && missing opencode; then
   say "no agent tool is installed yet. Install Claude Code, Codex, Antigravity or OpenCode, and sign in."
 fi
-say "ready. Start the board again later with: cd $folder && .venv/bin/gemba serve"
+say "ready. Start the board with: cd $folder && .venv/bin/gemba serve"
+say "Update the board later with: cd $folder && .venv/bin/gemba update"
 if [[ -n "${GEMBA_NO_START:-}" ]]; then exit 0; fi
 exec .venv/bin/gemba serve

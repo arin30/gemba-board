@@ -58,3 +58,19 @@ def test_the_upstream_signer_needs_its_keyring_and_its_fingerprint_together(tmp_
     workflow = cli.board_app(options(tmp_path), "http://localhost:8080").state.workflow
     assert isinstance(workflow.upstream_crypto, GPG) and workflow.upstream_crypto.home == keyring.resolve()
     assert workflow.upstream_signer == "A" * 40
+
+
+def test_update_runs_the_install_script_of_the_folder_and_does_not_start_the_board(tmp_path, monkeypatch, capsys):
+    (tmp_path / "install.sh").write_text('echo "$GEMBA_DIR $GEMBA_NO_START" > "$GEMBA_DIR/ran"\n')
+    monkeypatch.setattr("sys.prefix", str(tmp_path / ".venv"))
+
+    assert cli.main(["update"]) == 0
+
+    assert (tmp_path / "ran").read_text() == f"{tmp_path} 1\n"
+    assert "Stop the board if it runs, and start it again." in capsys.readouterr().out
+
+
+def test_update_tells_when_the_board_was_installed_in_another_way(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr("sys.prefix", str(tmp_path / ".venv"))
+    assert cli.main(["update"]) == 1
+    assert "This board was not installed with install.sh." in capsys.readouterr().out

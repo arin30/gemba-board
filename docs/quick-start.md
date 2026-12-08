@@ -32,6 +32,9 @@ curl -fsSL https://raw.githubusercontent.com/itigges22/gemba-board/main/install.
 
 Start the board again later with `cd ~/gemba-board && .venv/bin/gemba serve`.
 
+To update the board, stop it and run `cd ~/gemba-board && .venv/bin/gemba update`. Then start it again. The
+data folder stays as it is.
+
 To do the steps by hand:
 
 ```sh

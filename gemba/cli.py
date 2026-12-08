@@ -2,6 +2,7 @@
 
     gemba serve              the board and its scheduled jobs, on http://localhost:8080
     gemba serve --help       the options
+    gemba update             get the newest board, for a board that install.sh installed
 
 The data folder holds all that the board keeps: its databases and its SSH key. A new data folder gives a new board,
 and the board then prints the address of its set-up page and the set-up code.
@@ -9,6 +10,8 @@ and the board then prints the address of its set-up page and the set-up code.
 import argparse
 import os
 from pathlib import Path
+import subprocess
+import sys
 
 import uvicorn
 
@@ -23,6 +26,7 @@ from gemba.pages.web import create_app
 def serve_options(argv=None):
     parser = argparse.ArgumentParser(prog="gemba", description="Run the Gemba Board.")
     commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("update", help="get the newest board, for a board that install.sh installed")
     serve = commands.add_parser("serve", help="start the board and its scheduled jobs")
     serve.add_argument("--data", type=Path, default=Path(os.environ.get("GEMBA_DATA", "gemba-data")),
                        help="the data folder (default: $GEMBA_DATA, or gemba-data in this folder)")
@@ -66,8 +70,25 @@ def board_app(options, origin):
     return app
 
 
+def update():
+    """Update a board that install.sh installed: the script gets the new code, builds the pages and installs the
+    board again. The data folder stays as it is. Returns the exit code of the script."""
+    folder = Path(sys.prefix).parent  # install.sh makes the Python environment in the folder of the code
+    script = folder / "install.sh"
+    if not script.exists():
+        print("This board was not installed with install.sh. Get the new code and install the board again.")
+        return 1
+    # The script comes on the standard input, because the update replaces the file install.sh during its run.
+    done = subprocess.run(["bash", "-s"], input=script.read_bytes(), env={**os.environ, "GEMBA_DIR": str(folder), "GEMBA_NO_START": "1"})
+    if done.returncode == 0:
+        print("The board is updated. Stop the board if it runs, and start it again.")
+    return done.returncode
+
+
 def main(argv=None):
     options = serve_options(argv)
+    if options.command == "update":
+        return update()
     origin = options.origin or f"http://localhost:{options.port}"
     os.umask(0o077)  # only the board's user reads the data folder
     app = board_app(options, origin)
