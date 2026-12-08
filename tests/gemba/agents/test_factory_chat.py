@@ -18,7 +18,7 @@ class FakeAgentContainer:
     def __init__(self):
         self.prompts = []
 
-    def chat(self, prompt):
+    def chat(self, prompt, repository, branch):
         self.prompts.append(prompt)
         capture = '```gemba-capture\n{"title": "Plan the refactor", "detail": "Before 4.0."}\n```'
         for event in [
@@ -53,6 +53,8 @@ def test_a_message_streams_the_leads_answer_and_records_the_goal_it_captures(tmp
     assert item["state"] == "needs_triage"
     assert container.prompts[0].endswith("The owner's new message, which you answer now: Plan a full refactor before 4.0.")
     assert "Fix the proxy" in container.prompts[0]
+    # The lead knows which repository the owner means by "the repo".
+    assert "works on the repository repo/test." in container.prompts[0]
 
     messages = app.state.factory_chat.messages("P")
     assert [(m["role"], m["author"]) for m in messages] == [("owner", "owner"), ("lead", "factory-lead")]
@@ -131,7 +133,7 @@ def test_a_silent_lead_shows_as_waiting_and_a_page_that_connects_again_follows_t
     class SlowContainer(FakeAgentContainer):
         may_answer = threading.Event()
 
-        def chat(self, prompt):
+        def chat(self, prompt, repository, branch):
             self.prompts.append(prompt)
             yield json.dumps({"type": "reasoning", "part": {"text": "The owner asks what is active."}}) + "\n"
             self.may_answer.wait(5)
@@ -196,7 +198,7 @@ def test_the_lead_sees_the_conversation_so_far_and_a_usage_limit_shows_as_an_err
     second = chat.say("P", "owner", "talk-2", "And what waits for me?")
 
     class LimitedContainer(FakeAgentContainer):
-        def chat(self, prompt):
+        def chat(self, prompt, repository, branch):
             self.prompts.append(prompt)
             yield json.dumps({"type": "error", "error": {"message": "Free usage limit reached"}}) + "\n"
 
@@ -218,7 +220,7 @@ def test_the_lead_gives_the_owners_message_to_the_agent_of_an_item_or_writes_it_
                    "VALUES ('P',?,'gf-1','build','codex','working','t','t')", (working["id"],))
 
     class SendingContainer(FakeAgentContainer):
-        def chat(self, prompt):
+        def chat(self, prompt, repository, branch):
             blocks = "".join(f'```gemba-message\n{{"item": {n}, "text": "No signature is needed."}}\n```\n'
                              for n in (working["id"], waiting["id"]))
             yield json.dumps({"type": "text", "part": {"text": "I send it.\n\n" + blocks}}) + "\n"

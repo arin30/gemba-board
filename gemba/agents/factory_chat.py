@@ -35,8 +35,8 @@ terminals, the plan usage, the autopilot's queue, My actions and the newest boar
 something, look in the files before you say so. Write in ASD-STE100 Simplified Technical English: short sentences, \
 active voice.
 
-You can read files, and you cannot change them. Your folder holds these links: "repositories" (the checkouts of the \
-projects), "worktrees" (the worktree of each agent session, by session name, such as gf-12 or gf-12-plan), \
+You can read files, and you cannot change them. Your folder holds these links: "repositories" (the files of each \
+project, as they are on GitHub now), "worktrees" (the worktree of each agent session, by session name, such as gf-12 or gf-12-plan), \
 "sessions" (the folder of each agent session, with its prompt and its report) and "srv" (shared files, such as a \
 plan). Name the file and the line that you used. Do not copy a secret or the text of a recorded chat into your answer.
 
@@ -58,6 +58,8 @@ session of the item reads it.
 
 A question, a worry or a request for your opinion is not such an order: answer it without a block, and ask the owner if \
 the owner wants an item or a message. You cannot change the board in other ways.
+
+{repository}
 
 The board at {now}:
 {state}"""
@@ -122,7 +124,14 @@ class FactoryChat:
         lines += [f"- {e['created_at'][:16]} GF-{e['work_id']} {e['command']} by {e['actor']}"
                   + (f" → {e['state']}" if e["state"] else "") + (f": {e['reason'][:200]}" if e["reason"] else "")
                   for e in events] or ["- none"]
-        return SYSTEM.format(now=time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()), state="\n".join(lines))
+        repository, branch = self.autopilot.target(project)
+        # Without this, the lead explained the Gemba board itself when the owner asked about "the repo" (2026-12-08).
+        named = (f'The factory of this project works on the repository {repository}. Its work branch is {branch}. The '
+                 f'files of that branch are in the folder repositories/{repository}. When the owner says "the repo", '
+                 '"the code" or "the project", the owner means that repository, and not the Gemba board.'
+                 if repository else "This project has no repository yet. The owner gives it one on the Settings page.")
+        return SYSTEM.format(now=time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()), state="\n".join(lines),
+                             repository=named)
 
     def _factory(self, project):
         """The autopilot's settings, the agents' plan usage and the autopilot's queue."""
@@ -252,7 +261,7 @@ class FactoryChat:
         prompt += ["", f"The owner's new message, which you answer now: {asked['body']}"]
         thinking, text, session, failure = [], [], "", ""
         try:
-            for line in host.chat("\n".join(prompt)):  # opencode's JSON events: one finished part in each
+            for line in host.chat("\n".join(prompt), *self.autopilot.target(project)):  # opencode's JSON events: one finished part in each
                 try:
                     event = json.loads(line)
                 except ValueError:

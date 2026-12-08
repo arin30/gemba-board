@@ -513,6 +513,10 @@ class Host:
         # shortcut: the whole archive is in memory; send it as a file when a repository is too large for that.
         return self.run("source", repository, branch, timeout=300)
 
+    def pull(self, repository, branch):
+        """Make the copy of the project on the machine the same as the work branch on GitHub. Returns its commit."""
+        return self.run("pull", repository, branch, timeout=300).strip()
+
     def install_plugin(self, tool):
         """Register the report plugin of the board in the tool. A second call changes nothing."""
         self.run("install-plugin", tool)
@@ -550,10 +554,11 @@ class Host:
         """Run the tool's own update command. A download can take minutes, so this waits longer than the other calls."""
         self.run("update", tool, timeout=300)
 
-    def chat(self, prompt):
+    def chat(self, prompt, repository="", branch=""):
         """The factory lead's answer as it streams: opencode's JSON event lines. `prompt` is the whole text that
-        gemba-session chat reads: the instructions, the board's state, the conversation and the owner's new message."""
-        process = subprocess.Popen([*self.command, "chat"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+        gemba-session chat reads: the instructions, the board's state, the conversation and the owner's new message.
+        With a repository and its work branch, the script first pulls the copy of the project that the lead reads."""
+        process = subprocess.Popen([*self.command, "chat", *([repository, branch] if repository else [])], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                    stderr=subprocess.PIPE, text=True)
         # gemba-session chat gives each of its models a time limit, and all of them together take less than this.
         timer = threading.Timer(300, process.kill)

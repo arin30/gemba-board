@@ -45,6 +45,8 @@ item and holds no work slot. It is off in a new board.
 - The lead knows the board's state: the open items with their detail and roadmap days, the agent sessions with
   their reports, the plan usage, the autopilot's queue, the merges, My actions and the newest board events.
   Each message also sends the newest twelve messages of the conversation again.
+- Before each answer, the board pulls the repository of the project. The lead reads the files of the work branch
+  as they are on GitHub, in a copy on the agent machine (`~/gemba-project`).
 - The lead can act on a message. For example, it records a new goal as an item, and the factory then plans,
   splits, schedules and builds it.
 - The conversation stays on the page. The owner can start a new conversation. The earlier messages then leave

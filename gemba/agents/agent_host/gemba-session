@@ -74,6 +74,10 @@
 #   source <repository> <work branch>
 #                        the files of the work branch as a .tar.gz archive in base64, for the board's own measure of
 #                        the code (gemba/measures/own_scan.py)
+#   pull <repository> <work branch>
+#                        makes the copy of the project on this machine, ~/gemba-project/<repository>, the same as
+#                        the work branch on GitHub, and prints the commit of the copy. The factory lead reads the
+#                        files of this copy. No session works in it
 #   install-plugin <tool>
 #                        registers the report plugin of the board (gemba_plugin.py, an MCP server) in the tool's own
 #                        configuration, for this user. A second call changes nothing
@@ -83,7 +87,8 @@
 #   set-secret <repository> SONAR_TOKEN
 #                        the value on stdin: sets the GitHub Actions secret of the repository. The owner enters the key
 #                        on the board's Settings page, and the board keeps no copy. Only the names in the list below pass
-#   chat                 the whole prompt on stdin: one turn of the board's factory lead (Talk to the factory), a cheap
+#   chat [<repository> <work branch>]
+#                        the whole prompt on stdin: one turn of the board's factory lead (Talk to the factory), a cheap
 #                        model through opencode; streams opencode's JSON events
 set -euo pipefail
 if [[ -f ~/.profile ]]; then . ~/.profile; fi
@@ -103,7 +108,7 @@ if [[ "$verb" == merge-pr ]]; then
   number=$tool commit=$repository repository=$name base=
 elif [[ "$verb" == open-prs || "$verb" == set-secret ]]; then
   repository=$name
-elif [[ "$verb" == check || "$verb" == source ]]; then
+elif [[ "$verb" == check || "$verb" == source || "$verb" == pull || "$verb" == chat ]]; then
   repository=$name base=$tool
 elif [[ "$verb" != merge-pr && "$verb" != list && "$verb" != usage && "$verb" != tokens && "$verb" != tools && "$verb" != update && "$verb" != install-plugin && "$verb" != chat ]]; then
   [[ "$name" =~ ^(gf-[0-9]+(-plan|-review)?|factory-qa)$ ]] || { echo "bad session name" >&2; exit 2; }
@@ -111,7 +116,7 @@ fi
 dir=~/gemba-sessions/"$name"
 # start saves the repository, the work branch, the model and the effort of the session in its folder. Each later verb
 # reads them there.
-if [[ "$verb" != start && "$verb" != open-prs && "$verb" != set-secret && "$verb" != merge-pr && "$verb" != check && "$verb" != source ]]; then
+if [[ "$verb" != start && "$verb" != open-prs && "$verb" != set-secret && "$verb" != merge-pr && "$verb" != check && "$verb" != source && "$verb" != pull && "$verb" != chat ]]; then
   repository=$(cat "$dir/repository" 2>/dev/null || true)
   base=$(cat "$dir/base" 2>/dev/null || true)
   model=$(cat "$dir/model" 2>/dev/null || true)
@@ -128,6 +133,26 @@ real_path() { if [[ -d "$1" ]]; then (cd "$1" && pwd -P); else echo "$1"; fi; }
 repo=$(real_path ~/gemba-repos/"$repository")
 worktrees=$(real_path ~/gemba-worktrees)
 wt=$worktrees/$name
+# The copy of the project: the files of the work branch as they are on GitHub (the verb pull).
+project=~/gemba-project/$repository
+
+# make_checkout: makes the checkout of the repository. No session works in the checkout itself, so it has no files.
+# Each step is safe to do again after a start that stopped half-way.
+make_checkout() {
+  export GIT_TERMINAL_PROMPT=0  # without GitHub credentials, fail at once instead of waiting for a password
+  if [[ ! -d "$repo/.git" ]]; then git init -q "$repo"; fi
+  git -C "$repo" config remote.origin.url > /dev/null || git -C "$repo" remote add origin "$(forge_clone_url "$repository")"
+  # The hook takes the lines that credit an AI out of each commit message, in each worktree of the checkout.
+  install -m 755 "$here/commit-msg" "$repo/.git/hooks/commit-msg"
+}
+
+# pull_project: gets the newest commits and makes the copy of the project the same as the work branch on GitHub.
+pull_project() {
+  make_checkout
+  git -C "$repo" fetch -q origin
+  if [[ ! -d "$project" ]]; then git -C "$repo" worktree prune; git -C "$repo" worktree add -q --detach "$project" "origin/$base"; fi
+  git -C "$project" checkout -q --detach "origin/$base"
+}
 
 # tool_names: the tools of this script, one on each line: the files of the folder harnesses.
 tool_names() {
@@ -262,13 +287,8 @@ case "$verb" in
       if [[ -f "$rules" ]]; then cat "$rules"; echo; fi
       head -c 65536; } > "$dir/prompt.md"
     rm -f "$dir/report.json"
-    # The first session of a repository makes its checkout. No session works in the checkout itself, so it has no
-    # files. Each step is safe to do again after a start that stopped half-way.
-    export GIT_TERMINAL_PROMPT=0  # without GitHub credentials, fail at once instead of waiting for a password
-    if [[ ! -d "$repo/.git" ]]; then git init -q "$repo"; fi
-    git -C "$repo" config remote.origin.url > /dev/null || git -C "$repo" remote add origin "$(forge_clone_url "$repository")"
-    # The hook takes the lines that credit an AI out of each commit message, in each worktree of the checkout.
-    install -m 755 "$here/commit-msg" "$repo/.git/hooks/commit-msg"
+    # The first session of a repository makes its checkout.
+    make_checkout
     if [[ "$name" == *-review ]]; then
       # Each review round reads the build branch as it is now, in a checkout of its own.
       [[ -d "$wt" ]] && git -C "$repo" worktree remove --force "$wt"
@@ -463,6 +483,11 @@ print(json.dumps({"open": json.load(sys.stdin), "published": published}))' ~/gem
     [[ -n "$repository" && -n "$base" ]] || { echo "source needs the repository and the work branch" >&2; exit 2; }
     forge_source "$repository" "$base" | base64
     ;;
+  pull)
+    [[ -n "$repository" && -n "$base" ]] || { echo "pull needs the repository and the work branch" >&2; exit 2; }
+    pull_project
+    git -C "$project" rev-parse HEAD
+    ;;
   install-plugin)
     # The second word is the tool here, not a session.
     use_harness "$name"
@@ -482,7 +507,7 @@ print(json.dumps({"open": json.load(sys.stdin), "published": published}))' ~/gem
     # DeepSeek V4.1 Flash cannot switch its thinking off: at "low" it took 27 to 248 seconds, and at "max" more
     # than the five minutes that the board waits (autopilot.py, SshHost.chat).
     # The agent "lead" (gemba/agents/agent_host/opencode.json) only reads and searches its folder, ~/gemba-chat. The links
-    # there let it look at the checkouts, the session worktrees, the session folders and the shared files, such as a
+    # there let it look at the copy of each project, the session worktrees, the session folders and the shared files, such as a
     # plan, before it answers. Reading takes time, so the first model has up to 180 seconds, and
     # the others share what is left of the board's five minutes.
     # shortcut: a model that fails after a part of its answer leaves that part before the answer of the next
@@ -490,7 +515,10 @@ print(json.dumps({"open": json.load(sys.stdin), "published": published}))' ~/gem
     prompt=$(cat)
     chat=~/gemba-chat
     mkdir -p "$chat"
-    ln -sfn ~/gemba-repos "$chat/repositories"
+    # The lead reads the project as it is on GitHub now. A pull that fails leaves the copy of the last pull: the
+    # lead must still answer, for example when the machine has no network.
+    if [[ -n "$repository" && -n "$base" ]]; then pull_project >&2 || echo "the pull of $repository failed" >&2; fi
+    ln -sfn ~/gemba-project "$chat/repositories"
     ln -sfn "$worktrees" "$chat/worktrees"
     ln -sfn ~/gemba-sessions "$chat/sessions"
     ln -sfn /srv "$chat/srv"
