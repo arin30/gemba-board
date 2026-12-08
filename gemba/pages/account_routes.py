@@ -50,7 +50,7 @@ async def setup(request:Request):
                                              project=board.primary,form=fields))
     except (ValueError,LedgerInvalid) as problem:
         response=board.page(request,"Set up the board","setup",project_name=board.primary,error=str(problem),
-                      fields={k:v for k,v in fields.items() if k in ("name","repository","branch")})
+                      fields={k:v for k,v in fields.items() if k in ("code","name","repository","branch")})
         response.status_code=400
         return response
     token=await run_in_threadpool(board.access.login,name,fields["password"],request.client.host if request.client else "local",None)

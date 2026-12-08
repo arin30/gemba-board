@@ -29,7 +29,7 @@ def test_the_first_person_with_the_set_up_code_becomes_the_owner_and_is_signed_i
     code = first_run.setup_code(tmp_path)
     assert (tmp_path / "setup-code").stat().st_mode & 0o077 == 0
 
-    done = post(client, code=code, **FORM)
+    done = post(client, code=code, **dict(FORM, name="Maria"))
 
     assert done.status_code == 303 and done.headers["location"] == "/setup/checks"
     assert app.state.access.allows("maria", "main", "operate")
@@ -55,12 +55,13 @@ def test_a_field_that_is_not_correct_is_named_and_makes_no_account(tmp_path):
     code = first_run.setup_code(tmp_path)
     for change, message in (({"password": "short"}, "Use a password of 12 characters or more."),
                             ({"repository": "hello-world"}, "Give the repository as GitHub names it"),
-                            ({"name": "Maria Lopez"}, "Give the account a name of 1 to 40 small letters"),
+                            ({"name": "Maria Lopez"}, "Give the account a name of 1 to 40 letters"),
                             ({"branch": "bad branch"}, "Give the work branch a name")):
         refused = post(client, code=code, **dict(FORM, **change))
         assert refused.status_code == 400 and message in refused.text, change
         assert first_run.needed(app.state.access), change
-    # The typed name and repository come back in the form. The password does not.
+    # The message stands out, and the typed code, name and repository come back in the form. The password does not.
+    assert '<p role="alert" class="error">' in refused.text and f'value="{code}"' in refused.text
     assert 'value="octocat/hello-world"' in refused.text and "a long password" not in refused.text
 
 

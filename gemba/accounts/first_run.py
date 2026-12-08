@@ -37,12 +37,13 @@ def setup_code(root):
 def create_owner(*, root, access, workflow, autopilot, project, form):
     """Make the first account as the owner of `project` and connect the repository. Returns the account name.
     Raises ValueError with the text for the person when a field is not correct."""
-    name, password = form.get("name", "").strip(), form.get("password", "")
+    # A person can type "Maria" for the account "maria", as on the sign-in page.
+    name, password = form.get("name", "").strip().lower(), form.get("password", "")
     repository, branch = form.get("repository", "").strip(), form.get("branch", "").strip()
     if not hmac.compare_digest(form.get("code", "").strip(), setup_code(root)):
         raise ValueError("The set-up code is not correct. Read it in the output of the board's start command.")
     if not ACCOUNT.fullmatch(name):
-        raise ValueError("Give the account a name of 1 to 40 small letters, digits, dots, hyphens or underscores. "
+        raise ValueError("Give the account a name of 1 to 40 letters, digits, dots, hyphens or underscores. "
                          "Start with a letter.")
     if len(password) < 12 or len(password) > 1024:
         raise ValueError("Use a password of 12 characters or more.")

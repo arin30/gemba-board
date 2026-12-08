@@ -35,7 +35,7 @@
   <ol><li><a href="/">{{section}}</a></li><li>{{project}}</li></ol>
 </nav>{% endif %}
 <h1>{{title}}</h1>
-{%- if error %}<p role="alert">{{error}}</p>{% endif %}
+{%- if error %}<p role="alert" class="error">{{error}}</p>{% endif %}
 {%- if saved_message or setting_undo -%}
 <div class="receipt">
 {%- if saved_message %}<p role="status" class="saved">Saved: {{saved_message}}</p>{% endif %}
@@ -52,7 +52,7 @@
 <script src="/login/passkey.js" defer></script>
 {% elif page=='setup' %}<p>This board has no account. Make the first account. It is the owner of the project {{project_name}}.</p>
 <form action="/setup" method="post">
-<label>Set-up code <input name="code" autocomplete="off" required></label>
+<label>Set-up code <input name="code" autocomplete="off" value="{{fields.code}}" required></label>
 <p class="hint">The start command of the board prints this code.</p>
 <label>Account name <input name="name" autocomplete="username" value="{{fields.name}}" required></label>
 <label>Password, 12 characters or more <input name="password" type="password" autocomplete="new-password" minlength="12" required></label>
