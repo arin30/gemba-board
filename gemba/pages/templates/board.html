@@ -68,6 +68,10 @@
 {% for check in checks %}<tr><td>{{check.name}}</td><td>{{'Ready' if check.ok else 'Not ready'}}</td><td>{{check.fix}}
 {%- if check.plugin %} <form method="post" action="/setup/plugin"><input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="key" value="{{key}}-{{check.plugin}}"><input type="hidden" name="tool" value="{{check.plugin}}"><button>Register the plugin</button></form>{% endif %}</td></tr>
 {% endfor %}</tbody></table>
+<h2>Models</h2>
+{% if board_chooses_models %}<p>The board chooses the best model of each tool for each kind of work. <a href="/operations#settings-models">Open the model settings</a></p>
+{% else %}<p>Each tool runs its usual model now. The factory uses each tool that is ready in the table above.</p>
+<p class="hint">For better results, do one of these in <a href="/operations#settings-models">Settings, Models</a>: enter a free key of Artificial Analysis, and the board then chooses the best model for each kind of work. Or choose the model of each kind of work yourself.</p>{% endif %}
 <h2>Start the agents</h2>
 {% if autopilot_on %}<p>The autopilot is on. <a href="/">Open the factory floor</a> and add a work item.</p>
 {% else %}<form method="post" action="/setup/start"><input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="key" value="{{key}}">

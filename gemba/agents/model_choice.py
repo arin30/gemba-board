@@ -180,6 +180,25 @@ def _scores_of(model, scores):
     return scores.get(newest, {})
 
 
+def own_choices(db):
+    """What the owner chose by hand: {kind of work: {"tool", "model", "effort"}}. A choice whose tool does not
+    report that model and effort now is left out."""
+    known = {(row["tool"], row["model"], row["effort"]) for row in db.execute("SELECT * FROM agent_tool_models")}
+    own = {}
+    for row in db.execute("SELECT name, value FROM model_settings WHERE name LIKE 'own/%'"):
+        tool, model, effort = row["value"].split(" ")
+        if (tool, model, effort) in known:
+            own[row["name"][len("own/"):]] = dict(tool=tool, model=model, effort=effort)
+    return own
+
+
+def save_own_choice(db, kind, tool="", model="", effort=""):
+    """Save the owner's choice for a kind of work. With no tool, the board chooses again."""
+    db.execute("DELETE FROM model_settings WHERE name=?", (f"own/{kind}",))
+    if tool:
+        save_setting(db, f"own/{kind}", f"{tool} {model} {effort}")
+
+
 def choices(db):
     """What the board chose, and what it could not judge:
 
@@ -192,14 +211,17 @@ def choices(db):
                 tool's models, or none of them has a score.
     `unscored`  the (tool, model, effort) that the board does not choose, because Artificial Analysis has no score
                 or no cost for them.
+    `own`       what own_choices gives: the owner's choice for a kind of work comes before the choice of the board.
+    `reported`  each (tool, model, effort) that the agent host reported.
     """
     scores = {}
     for row in db.execute("SELECT * FROM model_scores"):
         scores.setdefault(row["model"], {})[row["effort"]] = row
     allowances = {(row["tool"], row["model"]): row["allowance"] for row in db.execute("SELECT * FROM agent_model_allowances")}
     with_allowances = {tool for tool, _ in allowances}
-    scored, unscored = {}, []
+    scored, unscored, reported = {}, [], []
     for row in db.execute("SELECT * FROM agent_tool_models ORDER BY tool, model, effort"):
+        reported.append((row["tool"], row["model"], row["effort"]))
         entry = _scores_of(row["model"], scores).get(row["effort"])
         if entry is None or entry["score"] is None or entry["cost"] is None:
             unscored.append((row["tool"], row["model"], row["effort"]))
@@ -209,7 +231,7 @@ def choices(db):
             entry["cost"] = entry["cost"] * USUAL_ALLOWANCE / allowances[row["tool"], row["model"]]
         scored.setdefault(row["tool"], []).append(entry)
     if not scored:
-        return dict(chosen={}, unscored=unscored)
+        return dict(chosen={}, unscored=unscored, own=own_choices(db), reported=reported)
     best = max(entry["score"] for entries in scored.values() for entry in entries)
     lines = settings(db)
     at_limit = {(row["tool"], row["model"])
@@ -229,4 +251,4 @@ def choices(db):
                 # runs the cheapest good one. A tool whose plan gives allowances does not: see USUAL_ALLOWANCE.
                 choice = min(good, key=lambda e: (e["cost"], -e["score"]), default=None)
             chosen[tool][kind] = choice
-    return dict(chosen=chosen, unscored=unscored)
+    return dict(chosen=chosen, unscored=unscored, own=own_choices(db), reported=reported)

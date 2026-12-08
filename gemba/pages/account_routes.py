@@ -89,6 +89,7 @@ async def setup_checks_page(request:Request):
     with closing(board.ledger._connect()) as db:
         adds_ci=bool(limits.get(db,project,"ci_setup"))
     return board.page(request,"Check the set-up","setup_checks",adds_ci=adds_ci,**state,
+                      board_chooses_models=bool(board.autopilot.models()["chosen"]),
                       sessions=board.autopilot.settings(project)["max_sessions"])
 
 @router.post("/setup/plugin")

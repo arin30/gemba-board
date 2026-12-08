@@ -4745,3 +4745,47 @@ def test_the_host_script_takes_the_address_of_a_repository_from_the_forge_file()
 
     assert printed.stdout == "https://github.com/example/project.git\n"
     assert "github.com" not in (host / "gemba-session").read_text()
+
+
+def test_a_machine_with_only_opencode_does_each_kind_of_work_with_opencode(tmp_path):
+    ledger = Ledger(tmp_path / "work.sqlite")
+    item = ledger.capture("P", "riley", "c1", "Fix the flaky test")
+    host = FakeHost()
+    missing = dict(installed=False, version="", signed_in=None)
+    host.tools_report = {"claude": missing, "codex": missing, "agy": missing,
+                         "opencode": dict(installed=True, version="2.4", signed_in=True)}
+    autopilot = Autopilot(ledger, host, qa_lead=True)
+    autopilot.tick()  # with the autopilot off, the board reads the tools
+    autopilot.save_settings("P", "riley", "s1", True, 2)
+
+    autopilot.tick()
+
+    # The usual model of OpenCode does only small builds when another tool can plan. Here no other tool is usable.
+    assert ("start", f"gf-{item['id']}-plan", "opencode") in host.calls
+    assert ("start", "factory-qa", "opencode") in host.calls
+    assert open_alerts(autopilot) == []
+
+
+def test_the_owners_own_choice_of_a_model_comes_before_the_choice_of_the_board(tmp_path):
+    ledger = Ledger(tmp_path / "work.sqlite")
+    item = ledger.capture("P", "riley", "c1", "Fix the flaky test")
+    host = FakeHost()
+    host.tools_report = {
+        "claude": dict(installed=True, version="2.1", signed_in=True, models=[["opus", "high"]]),
+        "codex": dict(installed=True, version="0.172", signed_in=True, models=[["sun-9.1", "max"], ["sun-9.1", "low"]])}
+    autopilot = Autopilot(ledger, host)
+    autopilot.tick()  # with the autopilot off, the board reads the tools and their models
+    board_chooses = {kind: "" for kind in model_choice.KINDS}
+    with pytest.raises(ValueError):
+        autopilot.save_own_models("P", "riley", "m0", {**board_chooses, "plan": "codex no-such-model max"})
+
+    autopilot.save_own_models("P", "riley", "m1", {**board_chooses, "plan": "codex sun-9.1 low"})
+    autopilot.save_settings("P", "riley", "s1", True, 2)
+    autopilot.tick()
+
+    # Without the choice, Claude Code is the first tool and plans the item.
+    assert ("start", f"gf-{item['id']}-plan", "codex") in host.calls
+    assert host.models[f"gf-{item['id']}-plan"] == ("sun-9.1", "low")
+    # An empty choice gives the kind of work back to the board.
+    autopilot.save_own_models("P", "riley", "m2", board_chooses)
+    assert autopilot.models()["own"] == {}

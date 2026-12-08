@@ -19,13 +19,14 @@ import os
 import sys
 
 path = os.path.expanduser("~/.claude.json")
-settings = json.load(open(path))
+# A new installation of Claude Code can have no settings file yet.
+settings = json.load(open(path)) if os.path.exists(path) else {}
 project = settings.setdefault("projects", {}).setdefault(sys.argv[1], {})
 if not project.get("hasTrustDialogAccepted"):
     project["hasTrustDialogAccepted"] = True
     with open(path + ".new", "w") as new:
         json.dump(settings, new, indent=2)
-    os.chmod(path + ".new", os.stat(path).st_mode)
+    os.chmod(path + ".new", os.stat(path).st_mode if os.path.exists(path) else 0o600)
     os.replace(path + ".new", path)
 PY
 }

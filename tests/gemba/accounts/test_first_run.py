@@ -108,6 +108,8 @@ def test_the_set_up_page_names_the_step_for_each_thing_that_is_not_ready(tmp_pat
     # A line that depends on the sign-in of gh is not shown before gh is signed in.
     assert "gh can read the repository" not in page
     assert "Register the plugin" in page and "Codex" not in page
+    # The page tells how the models are chosen, and where the owner changes that.
+    assert "Each tool runs its usual model now." in page and "enter a free key of Artificial Analysis" in page
     assert "<button class=\"primary\" disabled>Turn the autopilot on</button>" in page
 
 

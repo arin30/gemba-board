@@ -76,6 +76,10 @@ sign-in of `gh`, the repository, the work branch and each agent tool that the bo
 3. If the repository has no automatic checks (CI), the page offers one work item in which the agents add them.
    GitHub Actions can cost money for a private repository. Clear the box if you do not want the item.
 
+The factory uses each agent tool that is ready, and each tool runs its usual model. For better results, open
+Settings, Models. There you enter a free key of [Artificial Analysis](https://artificialanalysis.ai), and the board
+then chooses the best model for each kind of work. Or you choose the model of each kind of work yourself.
+
 You can open the page again at any time: http://localhost:8080/setup/checks .
 
 ## 5. Give the factory work

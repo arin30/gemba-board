@@ -376,6 +376,15 @@ async def sonar_key_replace(request:Request):
         raise HTTPException(502,f"The board could not send the key to GitHub: {exc}")
     return redirect_saved("/operations#keys","sonar-key")
 
+@router.post("/operations/models/own")
+async def model_own(request:Request):
+    """The owner chooses the tool and the model of each kind of work by hand, or gives the choice back to the board."""
+    board=request.app.state.board
+    who,f=await board.write_form(request,"operate")
+    try: board.autopilot.save_own_models(request.state.project,who,str(f.get("key","")),{kind:str(f.get(f"own_{kind}","")) for kind in model_choice.KINDS})
+    except ValueError as exc: raise HTTPException(400,str(exc))
+    return redirect_saved("/operations#settings-models","model-own")
+
 @router.post("/operations/models/scores")
 async def model_scores(request:Request):
     """The owner sets the two lines of each kind of work: its lowest score, in percent of the best score, and its

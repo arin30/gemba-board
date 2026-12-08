@@ -786,6 +786,20 @@ class Autopilot:
 
         self.ledger._command(project, owner, key, "model_scores", dict(lowest=lowest, highest_cost=highest_cost), apply)
 
+    def save_own_models(self, project, owner, key, own):
+        """The owner chooses the tool, the model and the effort of each kind of work by hand. `own` is {kind of
+        work: "tool model effort"}; "" gives the choice of that kind back to the board."""
+        reported = {" ".join(entry) for entry in self.models()["reported"]}
+        if set(own) != set(model_choice.KINDS) or not all(value == "" or value in reported for value in own.values()):
+            raise ValueError("Choose a model that a tool of this machine reports")
+
+        def apply(conn, now):
+            for kind, value in own.items():
+                model_choice.save_own_choice(conn, kind, *(value.split(" ") if value else ()))
+            return None, {}
+
+        self.ledger._command(project, owner, key, "model_own", dict(own=own), apply)
+
     def sessions(self, project, work_id=None):
         """Every session of one item, its open ones first (the item page shows the first), then newest first;
         or the project's open sessions, newest first, each with its item's merged pull request links."""
@@ -1096,16 +1110,28 @@ class Autopilot:
 
     def _barred(self, kind):
         """The tools that get no work of this kind: no model of theirs reaches its lowest score (model_choice.py), or
-        the usual model of the tool does not do this kind of work (USUAL_WORK)."""
-        chosen = self.models()["chosen"]
+        the usual model of the tool does not do this kind of work (USUAL_WORK). No tool is barred when these rules
+        leave no usable tool for the work."""
+        models = self.models()
+        chosen = models["chosen"]
         by_score = {tool for tool, kinds in chosen.items() if kinds[kind] is None}
         by_usual_model = {tool for tool, kinds in USUAL_WORK.items() if tool not in chosen and kind not in kinds}
-        return by_score | by_usual_model
+        # The owner's own choice of a tool for this kind of work comes before both rules.
+        barred = (by_score | by_usual_model) - {models["own"].get(kind, {}).get("tool")}
+        # The factory uses what the machine has. When no usable tool may do this kind of work, each usable tool
+        # may do it: the work must not wait for a tool that is not installed (2026-12-08, a machine with only OpenCode).
+        if not set(TOOLS) - self._unusable() - barred:
+            return set()
+        return barred
 
     def _model(self, tool, kind):
-        """The (model, effort) that the board chose for a session of this tool and kind of work. (None, None) when
-        it chose none: the tool then runs its usual model."""
-        entry = self.models()["chosen"].get(tool, {}).get(kind)
+        """The (model, effort) for a session of this tool and kind of work: the owner's own choice, or else what the
+        board chose. (None, None) when there is none: the tool then runs its usual model."""
+        models = self.models()
+        own = models["own"].get(kind)
+        if own and own["tool"] == tool:
+            return own["model"], own["effort"] or None
+        entry = models["chosen"].get(tool, {}).get(kind)
         return (entry["model"], entry["effort"]) if entry else (None, None)
 
     def _used_percent(self):
@@ -1129,8 +1155,13 @@ class Autopilot:
         stalled = {s["tool"] for s in sessions if s["reason"] == STALLED} | self._held()
         free = [t for t in TOOLS if t not in limited | self._unusable() | self._barred(kind) and t != other_than]
         models = self.models()
+        # The tool that the owner chose for this kind of work gets it when it is free.
+        own = models["own"].get(kind, {}).get("tool")
+        if own in free:
+            return own
         chosen, highest_cost = models["chosen"], models["settings"]["highest_cost"][kind]
-        costly = {tool for tool in free if tool in chosen and chosen[tool][kind]["cost"] > highest_cost}
+        # A tool that works only because no other tool is usable can have no chosen model: it runs its usual model.
+        costly = {tool for tool in free if tool in chosen and chosen[tool][kind] and chosen[tool][kind]["cost"] > highest_cost}
         used = self._used_percent()
         return min(free, key=lambda tool: (tool in stalled, tool in costly, used.get(tool, 0), open_tools.count(tool)),
                    default=None)

@@ -16,7 +16,7 @@ SAVES = {
     "drain": "agent taken out of service", "usage-ceiling": "usage ceiling", "limits": "limits",
     "escalation": "exception escalation",
     "notices": "notification and escalation settings",
-    "autopilot": "autopilot settings", "model-key": "key of Artificial Analysis", "sonar-key": "Sonar key, sent to GitHub", "model-scores": "lowest scores and highest costs of the models",
+    "autopilot": "autopilot settings", "model-key": "key of Artificial Analysis", "sonar-key": "Sonar key, sent to GitHub", "model-scores": "lowest scores and highest costs of the models", "model-own": "your choice of the models",
     "project": "project added; choose it in the menu",
     "node": "node", "node-removed": "node removed", "node-tested": "the node answers",
     "phone": "phone", "phone-removed": "phone removed",

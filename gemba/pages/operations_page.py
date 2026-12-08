@@ -212,6 +212,11 @@ def models(chosen, tool_names, can_operate):
         above = " (above the highest cost)" if entry["cost"] > settings["highest_cost"][kind] else ""
         return f"{entry['model']} {entry['effort']} · score {entry['score']:g} · cost {entry['cost']:,.0f}{above}"
 
+    # One option for each model and effort that a tool reports, and one that gives the choice back to the board.
+    options = [("", "The board chooses")] + [(" ".join(entry), f"{tool_names.get(entry[0], entry[0])}: {entry[1]}"
+                                              + (f" ({entry[2]})" if entry[2] else "")) for entry in chosen["reported"]]
+    own = {kind: " ".join(entry.values()) for kind, entry in chosen["own"].items()}
+
     no_score = {}  # the efforts with no score of each (tool, model)
     for tool, model, effort in chosen["unscored"]:
         no_score.setdefault((tool, model), []).append(effort or "no effort")
@@ -227,6 +232,9 @@ def models(chosen, tool_names, can_operate):
             "Some plans give each model its own allowance for a month. For such a plan, the cost shows how fast the "
             "model uses up its allowance, and the tool runs no model above the highest cost.",
             not settings["key"] and "To turn this on, enter a key of Artificial Analysis. A free key is enough.",
+            "You can also choose the tool and the model of a kind of work yourself. Your choice comes before the "
+            "choice of the board. When your tool is at its usage limit, another tool does the work.",
+            "When the rules leave no usable tool for a kind of work, each usable tool does it with its usual model.",
             settings["key"] and "A key is saved. This page does not show it.",
             settings["key"] and (f"Last read: {settings['read_result']}." if settings["read_result"]
                                  else "The board reads the data in its next minute."),
@@ -239,6 +247,10 @@ def models(chosen, tool_names, can_operate):
             table("Models that have no score", ["Tool", "Model", "Efforts"],
                   [[tool_names.get(tool, tool), model, ", ".join(efforts)] for (tool, model), efforts in no_score.items()])],
         forms=[
+            can_operate and len(options) > 1 and form(
+                "Your own choice of a model for each kind of work", "/operations/models/own",
+                [choice(f"own_{kind}", kind.replace("_", " ").capitalize(), options, own.get(kind, ""))
+                 for kind in model_choice.KINDS], button="Save your choice"),
             can_operate and form(
                 "Key of Artificial Analysis", "/operations/models/key",
                 [text("api_key", "Key. Leave this empty to remove the saved key.", required=False)], button="Save the key"),

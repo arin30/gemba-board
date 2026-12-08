@@ -370,3 +370,26 @@ def test_the_owner_enters_a_sonar_key_that_the_board_sends_to_github_and_does_no
     # No record and no file of the board holds the key.
     files = [path for path in tmp_path.rglob("*") if path.is_file()]
     assert not [path for path in files if b"sqp_the_new_key_of_the_owner" in path.read_bytes()]
+
+
+def test_the_owner_chooses_the_model_of_a_kind_of_work_on_the_settings_page(tmp_path):
+    app, owner = owner_board(tmp_path)
+    with closing(app.state.ledger._connect()) as db, db:
+        model_choice.record_tool_models(db, {"opencode": {"models": [["glm-6", "high"]]}})
+    csrf = owner.get("/api/operations").json()["csrf"]
+    choice = {f"own_{kind}": "" for kind in model_choice.KINDS} | {"own_plan": "opencode glm-6 high"}
+
+    saved = owner.post("/operations/models/own", headers={"origin": ORIGIN}, data={"csrf": csrf, "key": "o1", **choice},
+                       follow_redirects=False)
+
+    assert (saved.status_code, saved.headers["location"]) == (303, "/operations?saved=model-own#settings-models")
+    assert app.state.board.autopilot.models()["own"] == {"plan": {"tool": "opencode", "model": "glm-6", "effort": "high"}}
+    # The form shows the choice, and offers each model that a tool reports.
+    part = next(part for part in owner.get("/api/operations").json()["parts"] if part["id"] == "settings-models")
+    plan = part["forms"][0]["fields"][0]
+    assert (plan["value"], [option["label"] for option in plan["options"]]) == (
+        "opencode glm-6 high", ["The board chooses", "Opencode: glm-6 (high)"])
+    # A model that no tool reports is refused.
+    wrong = owner.post("/operations/models/own", headers={"origin": ORIGIN},
+                       data={"csrf": csrf, "key": "o2", **choice, "own_plan": "opencode other high"})
+    assert wrong.status_code == 400

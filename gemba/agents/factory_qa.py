@@ -28,8 +28,6 @@ from gemba.agents import autopilot
 NAME = "factory-qa"
 REPOSITORY = "itigges22/gemba-board"  # the board's own repository: the lead repairs the board
 BRANCH = "main"
-# The owner: only highly guardrailed and compliant models. The tool's usual model is Claude Opus.
-TOOL = "claude"
 RESTART_SECONDS = 5 * 60  # a session that exits at once starts again after this time, not each minute
 REMIND_SECONDS = 6 * 3600  # the lead gets the open conditions again after this time
 FORWARD_SECONDS = 2 * 3600  # a request that the lead does not answer in this time goes to the owner
@@ -117,7 +115,11 @@ def tick(ap, live, host_now):
         sent.append(r)
     try:
         if start:
-            ap.host.start(NAME, TOOL, "\n\n".join(parts) or NO_NEWS, REPOSITORY, BRANCH)
+            # The first usable tool in the order of autopilot.TOOLS: Claude Code when the machine has it.
+            tool = next((t for t in autopilot.TOOLS if t not in ap._unusable()), None)
+            if tool is None:
+                raise autopilot.HostError("no agent tool is installed and signed in")
+            ap.host.start(NAME, tool, "\n\n".join(parts) or NO_NEWS, REPOSITORY, BRANCH)
         elif parts:
             ap.host.send(NAME, "\n\n".join(parts))
     except autopilot.HostError as exc:

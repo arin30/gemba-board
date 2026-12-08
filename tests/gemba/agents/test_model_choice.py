@@ -139,7 +139,8 @@ def test_a_tool_whose_plan_gives_each_model_an_allowance_runs_no_model_above_the
 def test_with_no_data_no_model_is_chosen_and_removing_the_key_removes_the_data():
     db = database()
     model_choice.record_tool_models(db, {"codex": {"models": [["sun-9.1", "max"]]}})
-    assert model_choice.choices(db) == {"chosen": {}, "unscored": [("codex", "sun-9.1", "max")]}
+    assert model_choice.choices(db) == {"chosen": {}, "unscored": [("codex", "sun-9.1", "max")], "own": {},
+                                        "reported": [("codex", "sun-9.1", "max")]}
     assert model_choice.settings(db) == {
         "key": "", "lowest": {"plan": 85, "small_build": 40, "build": 75, "large_build": 85, "review": 85},
         "highest_cost": {"plan": 4000, "small_build": 600, "build": 3000, "large_build": 4000, "review": 4000},
