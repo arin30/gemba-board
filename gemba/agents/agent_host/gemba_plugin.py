@@ -270,6 +270,19 @@ def wait_time(text):
     return seconds if time.time() < seconds <= time.time() + WAIT_DAYS * 86400 else None
 
 
+def waits_for_the_board(folder):
+    """True when the last report asks the board for a step (done, question or blocked) and the board sent the
+    session no message after it. Each message of the board to the session is saved as reply.md."""
+    try:
+        last = json.loads((folder / "report.json").read_text())
+        reported = (folder / "report.json").stat().st_mtime
+    except (OSError, ValueError):
+        return False
+    reply = folder / "reply.md"
+    answered = reply.exists() and reply.stat().st_mtime >= reported
+    return isinstance(last, dict) and last.get("status") != "progress" and not answered
+
+
 def report(arguments):
     session, status, summary = (arguments.get(k) for k in ("session", "status", "summary"))
     if not isinstance(session, str) or not re.fullmatch(SESSION_NAME, session):
@@ -365,6 +378,10 @@ def report(arguments):
         return "The report is too long for the board. Make the summary and the forms shorter, then report again."
     with open(folder / "reports.jsonl", "a") as log:
         log.write(record + "\n")
+    # The board reads only the last report, one time each minute. A progress report 4 seconds after "done" replaced
+    # it: the board never saw "done" and took the session as silent (2026-12-07).
+    if status == "progress" and waits_for_the_board(folder):
+        return "Recorded. Your last report stands, because the board did not answer it yet."
     # Replace atomically so the board never reads half a report.
     (folder / "report.json.new").write_text(record)
     os.replace(folder / "report.json.new", folder / "report.json")

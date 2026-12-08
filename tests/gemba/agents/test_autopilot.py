@@ -3,6 +3,7 @@ from contextlib import closing
 from datetime import date, datetime, timedelta, timezone
 import importlib.util
 import json
+import os
 import runpy
 import shutil
 from pathlib import Path
@@ -1925,6 +1926,31 @@ def test_the_plugin_refuses_a_done_report_of_a_build_that_does_not_say_if_the_go
     assert json.loads((tmp_path / "gf-6" / "report.json").read_text())["verdict"] == "approve"
 
 
+def test_a_progress_report_does_not_replace_a_done_report_that_the_board_did_not_answer(tmp_path):
+    path = Path(__file__).resolve().parents[3] / "gemba/agents/agent_host" / "gemba_plugin.py"
+    spec = importlib.util.spec_from_file_location("gemba_plugin", path)
+    plugin = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(plugin)
+    plugin.SESSIONS = tmp_path
+    plugin.own_session = lambda: None  # as in CI: no factory tmux session runs this test
+    folder = tmp_path / "gf-6"
+    folder.mkdir()
+    assert plugin.report({"session": "gf-6", "status": "done", "summary": "Built.",
+                          "goal": "reached"}) == "Reported to the Gemba board."
+
+    kept = plugin.report({"session": "gf-6", "status": "progress", "summary": "A correction of the report."})
+
+    assert kept == "Recorded. Your last report stands, because the board did not answer it yet."
+    assert json.loads((folder / "report.json").read_text())["status"] == "done"
+    assert len((folder / "reports.jsonl").read_text().splitlines()) == 2  # the log keeps each report
+
+    # The board sent the session a message, so the session works again and its progress shows.
+    (folder / "reply.md").write_text("The review asks for a change.")
+    os.utime(folder / "reply.md", (time.time() + 5, time.time() + 5))
+    assert plugin.report({"session": "gf-6", "status": "progress", "summary": "I make the change."}) == "Reported to the Gemba board."
+    assert json.loads((folder / "report.json").read_text())["status"] == "progress"
+
+
 def test_the_plugin_asks_agents_for_the_ledgers_plan_fields():
     path = Path(__file__).resolve().parents[3] / "gemba/agents/agent_host" / "gemba_plugin.py"
     spec = importlib.util.spec_from_file_location("gemba_plugin", path)
@@ -2025,18 +2051,21 @@ def test_a_tool_that_is_not_signed_in_or_not_installed_gets_no_session(tmp_path,
     host = FakeHost()
     host.tools_report = {"claude": dict(installed=True, version="2.1.332", signed_in=False),
                          "codex": dict(installed=False, version="", signed_in=None),
-                         "agy": dict(installed=True, version="1.5.20", signed_in=None)}  # Antigravity cannot tell
+                         "agy": dict(installed=True, version="1.5.20", signed_in=None),  # Antigravity cannot tell
+                         # Without the report plugin, a session of the tool cannot report to the board.
+                         "opencode": dict(installed=True, version="2.4", signed_in=True, plugin=False)}
     autopilot = Autopilot(ledger, host)
     autopilot.save_settings("P", "riley", "s1", True, 2)
 
     autopilot.tick()
 
     assert host.calls == [("start", f"gf-{item['id']}-plan", "agy")]
-    assert [(t["tool"], t["usable"]) for t in autopilot.tools()] == [("agy", True), ("claude", False), ("codex", False)]
+    assert [(t["tool"], t["usable"]) for t in autopilot.tools()] == [("agy", True), ("claude", False), ("codex", False),
+                                                                     ("opencode", False)]
 
     host.tools_report = {}  # the board asks again only after TOOLS_SECONDS, so the first report still counts
     autopilot.tick()
-    assert len(autopilot.tools()) == 3
+    assert len(autopilot.tools()) == 4
 
 
 def test_a_session_starts_with_the_model_that_the_board_chose_for_its_tool_and_kind_of_work(tmp_path, monkeypatch):

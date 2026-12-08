@@ -932,13 +932,14 @@ class Autopilot:
         return {r["tool"] for r in self.usage()["readings"] if r["limited"]}
 
     def tools(self):
-        """The agent host's latest report of each tool, with `usable`: the tool is installed, and it is not signed
-        out. An agent host with an older session script gives no report, and each tool then counts as usable.
+        """The agent host's latest report of each tool, with `usable`: the tool is installed, it is not signed
+        out, and it has the report plugin. Without the plugin a session cannot report, and the board takes its work
+        as silent. An agent host with an older session script gives no report, and each tool then counts as usable.
         `tried` and `result` tell the last update that the board started; None when there was none."""
         with closing(self._db()) as db:
             rows = db.execute("SELECT t.*, u.tried, u.result FROM agent_tools t LEFT JOIN agent_tool_updates u ON u.tool=t.tool "
                               "AND u.tried=(SELECT max(tried) FROM agent_tool_updates WHERE tool=t.tool) ORDER BY t.tool").fetchall()
-        return [dict(r, usable=bool(r["installed"]) and r["signed_in"] != 0) for r in rows]
+        return [dict(r, usable=bool(r["installed"]) and r["signed_in"] != 0 and r["plugin"] != 0) for r in rows]
 
     def tool_titles(self):
         """The name of each tool for people, as its harness tells it in the agent host's report. Before the first
