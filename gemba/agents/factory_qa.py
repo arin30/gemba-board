@@ -36,6 +36,7 @@ WAIT_SECONDS = 24 * 3600  # a session that waits for the owner for this time is 
 DELIVERY_GOAL = 20  # items delivered per day ("20-30 in a day was a possibility")
 SLOW_SHARE = 0.5  # fewer deliveries than this share of the goal in the last 24 hours is a condition
 KEEP_WAITS = 200  # rows of qa_waits
+BOARD_STEP_SECONDS = 3600  # a wait for the board's own step (review, checks, merge queue) counts after this time
 SUMMARY_HOUR = 12  # UTC; 07:00 in the owner's time zone
 LONGEST_MESSAGE = 15000  # bytes; gemba-session send keeps the first 16384. Requests that do not fit go next minute
 DOWN, NOTE = f"{NAME}/down", f"{NAME}/note"  # the keys of the lead's alerts
@@ -164,14 +165,16 @@ def _conditions(ap, host_now):
     # time and wait again do not make the condition new again.
     with closing(ap._db()) as db:
         projects = [r["project"] for r in db.execute("SELECT project FROM autopilot_settings WHERE enabled=1")]
+    # With no item that waits, the factory has no more work: that is not a blocked factory.
     for project in projects:
         free = ap._free(project)
-        if free > 0 and not ap.queue(project):
+        waits = _wait_lines(ap, project) if free > 0 and not ap.queue(project) else []
+        if waits:
             found.append((f"blocked/{project}",
                           f"{project}: {free} free places for agents, and no item that the board may start. Check "
                           "each wait. Where the work does not need the result of the wait, end it with the report "
                           "field waits, so that the board starts the next item in roadmap order. The waits, in "
-                          "roadmap order:\n" + "\n".join(_wait_lines(ap, project))))
+                          "roadmap order:\n" + "\n".join(waits)))
     # Too few deliveries: told one time each UTC day, so that the lead finds the cause before the day is lost.
     day = time.strftime("%Y-%m-%d", time.gmtime(host_now))
     for project in projects:
@@ -274,9 +277,9 @@ def _wait_lines(ap, project):
         if w["state"] not in autopilot.UNFINISHED:
             continue
         mine = [s for s in sessions if s["work_id"] == w["id"]]
-        waits = [f"session {s['name']}: {s['reason'][:120] or s['state']}" for s in mine if s["state"] != "working"]
-        waits += [f"waits for GF-{r['blocker']} ({states[r['blocker']].replace('_', ' ')})" for r in blockers
-                  if r["work_id"] == w["id"] and states.get(r["blocker"]) in autopilot.UNFINISHED]
+        waits = _item_waits(w, mine, [r["blocker"] for r in blockers if r["work_id"] == w["id"]], states)
+        if not waits and not mine and w["state"] == "active" and w["id"] not in gated:
+            waits = ["no session works on it, and the board does not start it"]
         if waits:
             lines.append(f"GF-{w['id']} {w['title'][:80]}: " + "; ".join(waits)
                          + ("; and a plan gate" if w["id"] in gated else ""))
@@ -286,6 +289,25 @@ def _wait_lines(ap, project):
         lines.append(f"{len(gate_only)} items wait only for a plan gate, which stays: " + ", ".join(gate_only[:20])
                      + (", ..." if len(gate_only) > 20 else ""))
     return lines
+
+
+def _item_waits(item, sessions, blockers, states):
+    """What one open item waits for: its sessions that wait, and the unfinished items that it waits for. An item that
+    an agent works on, for example its review, waits for nothing."""
+    if any(s["state"] == "working" for s in sessions):
+        return []
+    waits = [f"session {s['name']}: {s['reason'][:120] or s['state']}" for s in sessions if not _board_step(s)]
+    return waits + [f"waits for GF-{b} ({states[b].replace('_', ' ')})" for b in blockers
+                    if states.get(b) in autopilot.UNFINISHED]
+
+
+def _board_step(session):
+    """True when a finished session waits for a step that the board does by itself, for less than an hour. After that
+    hour, the step may have no end, for example a check that never runs, so the lead must see it."""
+    board_steps = (autopilot.TO_REVIEW, autopilot.NOT_PUBLISHED, autopilot.MERGING, autopilot.CHECKS_STARTED_AGAIN,
+                   autopilot.QUEUED)
+    since = datetime.fromisoformat(session["updated_at"].replace("Z", "+00:00")).timestamp()  # as in autopilot.py
+    return session["reason"] in board_steps and time.time() - since < BOARD_STEP_SECONDS
 
 
 def _propose(ap, proposal, at):

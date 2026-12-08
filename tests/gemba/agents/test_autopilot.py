@@ -4683,6 +4683,48 @@ def test_the_qa_lead_owns_the_waits_of_a_blocked_factory_and_ends_a_wait_that_th
     assert not any(key.startswith("blocked/") for key, _ in factory_qa._conditions(autopilot, host.now))
 
 
+def test_a_factory_with_no_item_that_waits_is_not_blocked(tmp_path, monkeypatch):
+    # 2026-12-08: one agent built the last item and one place was free. The board told the lead of a blocked
+    # factory with an empty list of waits, but the factory had no more work.
+    ledger = Ledger(tmp_path / "work.sqlite")
+    last = ready_item(ledger, "a", "Add the parser")
+    host = FakeHost()
+    autopilot = Autopilot(ledger, host, qa_lead=True)
+    autopilot.save_settings("P", "riley", "s1", True, 2)
+    autopilot.tick()
+    assert [(s["work_id"], s["state"]) for s in autopilot.sessions("P")] == [(last, "working")]
+    assert autopilot._free("P") == 1 and not autopilot.queue("P")
+    assert not any(key.startswith("blocked/") for key, _ in factory_qa._conditions(autopilot, host.now))
+
+    # The review works on the item, then the board waits for its checks and for the merge queue. Each of these
+    # steps is the board's own, so the lead has no wait to check.
+    host.reports[f"gf-{last}"] = {"status": "done", "summary": "Commit abc", "at": host.now}
+    autopilot.tick()
+    assert [s["purpose"] for s in autopilot.sessions("P") if s["state"] == "working"] == ["review"]
+    assert not any(key.startswith("blocked/") for key, _ in factory_qa._conditions(autopilot, host.now))
+    host.reports[f"gf-{last}-review"] = {"status": "done", "summary": "Correct", "verdict": "approve", "at": host.now}
+    autopilot.tick()
+    assert autopilot.sessions("P")[0]["reason"] == autopilot_module.MERGING
+    assert not any(key.startswith("blocked/") for key, _ in factory_qa._conditions(autopilot, host.now))
+    host.prs[f"gf-{last}"]["checks"] = "SUCCESS"
+    autopilot.tick()
+    assert autopilot.sessions("P")[0]["reason"] == autopilot_module.QUEUED
+    assert not any(key.startswith("blocked/") for key, _ in factory_qa._conditions(autopilot, host.now))
+
+    # A merge queue that does not move for an hour may never move: the lead must see it.
+    an_hour_later = time.time() + factory_qa.BOARD_STEP_SECONDS + 60
+    monkeypatch.setattr(factory_qa.time, "time", lambda: an_hour_later)
+    conditions = dict(factory_qa._conditions(autopilot, host.now))
+    assert f"GF-{last} Add the parser: session gf-{last}: In the merge queue" in conditions["blocked/P"]
+    monkeypatch.undo()
+
+    # An open item that no session works on and that the board does not start is a wait that the lead must see.
+    autopilot._set(autopilot.sessions("P")[0]["id"], "closed", "Stopped")
+    conditions = dict(factory_qa._conditions(autopilot, host.now))
+    assert (f"GF-{last} Add the parser: no session works on it, and the board does not start it"
+            in conditions["blocked/P"])
+
+
 def test_the_qa_lead_wakes_a_session_that_waits_for_an_item_that_its_work_does_not_need(tmp_path):
     ledger = Ledger(tmp_path / "work.sqlite")
     first = ready_item(ledger, "a", "Add the parser")
