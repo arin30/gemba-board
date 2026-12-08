@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"{% if personal %} data-theme="{{personal.theme}}" data-density="{{personal.density}}"{% endif %}>
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<head><meta charset="utf-8">{% if refresh %}<meta http-equiv="refresh" content="0; url={{refresh}}">{% endif %}<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{title}} · Gemba Factory</title>
 {% include 'console_style.html' %}{% if user %}<script src="/board.js" defer></script>{% endif %}</head>
 <body><a class="skip" href="#content">Skip to content</a>
@@ -60,6 +60,8 @@
 <label>Work branch <input name="branch" value="{{fields.branch or 'main'}}" required></label>
 <p class="hint">The agents make each pull request to this branch.</p>
 <button class="primary">Make the account</button></form>
+{% elif page=='setup_wait' %}<p role="status">The board checks this computer and your repository. This can take one minute.</p>
+<p class="more"><a href="{{refresh}}">Show the checks</a></p>
 {% elif page=='setup_checks' %}{% if checks %}<p>Do the step of each line that is not ready. Then load this page again. A tool with a line that is not ready gets no work.</p>
 <table><thead><tr><th>Check</th><th>State</th><th>Step</th></tr></thead><tbody>
 {% for check in checks %}<tr><td>{{check.name}}</td><td>{{'Ready' if check.ok else 'Not ready'}}</td><td>{{check.fix}}

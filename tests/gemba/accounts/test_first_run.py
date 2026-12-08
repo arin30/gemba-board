@@ -97,7 +97,7 @@ def test_the_set_up_page_names_the_step_for_each_thing_that_is_not_ready(tmp_pat
     machine.forge.update(signed_in=False, repository=False, push=False, branch=False)
     app, client, send = owner_board(tmp_path, machine)
 
-    page = client.get("/setup/checks").text
+    page = client.get("/setup/checks?now=1").text
 
     assert "Run: gh auth login" in page
     # A line that depends on the sign-in of gh is not shown before gh is signed in.
@@ -106,13 +106,20 @@ def test_the_set_up_page_names_the_step_for_each_thing_that_is_not_ready(tmp_pat
     assert "<button class=\"primary\" disabled>Turn the autopilot on</button>" in page
 
 
+def test_the_set_up_page_shows_at_once_and_then_loads_the_checks(tmp_path):
+    app, client, send = owner_board(tmp_path, AgentMachine(ci=True))
+    page = client.get("/setup/checks").text
+    assert "The board checks this computer" in page
+    assert '<meta http-equiv="refresh" content="0; url=/setup/checks?now=1">' in page
+
+
 def test_the_button_registers_the_report_plugin_and_the_owner_can_then_start(tmp_path):
     app, client, send = owner_board(tmp_path, AgentMachine(ci=True))
-    assert "<button class=\"primary\" disabled>Turn the autopilot on</button>" in client.get("/setup/checks").text
+    assert "<button class=\"primary\" disabled>Turn the autopilot on</button>" in client.get("/setup/checks?now=1").text
 
     assert send("/setup/plugin", tool="claude").headers["location"] == "/setup/checks"
 
-    page = client.get("/setup/checks").text
+    page = client.get("/setup/checks?now=1").text
     assert "Register the plugin" not in page
     assert "<button class=\"primary\">Turn the autopilot on</button>" in page
 
@@ -121,7 +128,7 @@ def test_the_start_adds_one_item_for_automatic_checks_to_a_repository_that_has_n
     machine = AgentMachine(ci=False)
     machine.tool["plugin"] = True
     app, client, send = owner_board(tmp_path, machine)
-    assert "Let the agents add automatic checks (CI)" in client.get("/setup/checks").text
+    assert "Let the agents add automatic checks (CI)" in client.get("/setup/checks?now=1").text
 
     assert send("/setup/start", ci="on").headers["location"] == "/"
 

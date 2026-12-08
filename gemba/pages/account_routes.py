@@ -79,6 +79,9 @@ async def setup_checks_page(request:Request):
     board=request.app.state.board
     project=request.state.project
     board.actor(request,"operate")
+    if "now" not in request.query_params:
+        # The checks can take a minute on a slow computer. This page shows at once and then loads the checks.
+        return board.page(request,"Check the set-up","setup_wait",refresh="/setup/checks?now=1")
     host=request.app.state.factory_host or agent_host(board.ledger,board.root)
     state=await run_in_threadpool(set_up_state,board,project,host)
     with closing(board.ledger._connect()) as db:

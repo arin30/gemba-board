@@ -37,7 +37,10 @@ def refused_at_boundary(request):
     if request.method!="POST":
         return None
     if request.headers.get("origin")!=origin:
-        return HTMLResponse("Origin refused",status_code=403)
+        # The browser sent the form from another address, for example 127.0.0.1 or another port of a tunnel.
+        return HTMLResponse(f'The board accepts a form only from its own address. Open <a href="{origin}">{origin}</a> '
+                            "and send the form again. To use another address, start the board with the option "
+                            "--origin and that address.",status_code=403)
     if request.headers.get("content-type","").split(";")[0]!="application/x-www-form-urlencoded":
         return HTMLResponse("Form data required",status_code=415)
     size=request.headers.get("content-length","")
