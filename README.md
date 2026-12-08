@@ -9,10 +9,10 @@
 
 <p align="center">
   <a href="https://github.com/itigges22/gemba-board/actions/workflows/tests.yml"><img src="https://github.com/itigges22/gemba-board/actions/workflows/tests.yml/badge.svg" alt="tests"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-a4161a" alt="Apache-2.0 licence"></a>
-  <img src="https://img.shields.io/badge/python-3.11%20%7C%203.12-black" alt="Python 3.11 and 3.12">
-  <img src="https://img.shields.io/badge/status-before%200.1.0-a4161a" alt="Status: before 0.1.0">
-  <a href=".github/CONTRIBUTING.md"><img src="https://img.shields.io/badge/pull%20requests-welcome-black" alt="Pull requests welcome"></a>
+  <a href="LICENSE"><img src="docs/assets/badges/licence.svg" alt="Apache-2.0 licence"></a>
+  <img src="docs/assets/badges/python.svg" alt="Python 3.11 and 3.12">
+  <img src="docs/assets/badges/status.svg" alt="Status: before 0.1.0">
+  <a href=".github/CONTRIBUTING.md"><img src="docs/assets/badges/pull-requests.svg" alt="Pull requests welcome"></a>
 </p>
 
 <p align="center">
