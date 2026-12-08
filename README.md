@@ -32,17 +32,14 @@ The board runs on your own computer. It uses the agent tools that you already ha
 
 ## Quick start
 
-You need Python 3.11 or later, Node.js 20.19 or later, `git`, `tmux`, and the GitHub program `gh`, signed in.
-You also need one agent tool, signed in: Claude Code, Codex, Antigravity or OpenCode.
+One command installs the board and starts it, on macOS, Debian, Ubuntu and Raspberry Pi OS (64-bit):
 
 ```sh
-git clone https://github.com/itigges22/gemba-board
-cd gemba-board
-(cd ui && npm ci --ignore-scripts && npm run build)
-python3 -m venv .venv
-.venv/bin/pip install -c constraints.txt .
-.venv/bin/gemba serve
+curl -fsSL https://raw.githubusercontent.com/itigges22/gemba-board/main/install.sh | bash
 ```
+
+The command installs the programs that are missing and puts the board in the folder `~/gemba-board`. You also need
+one agent tool, signed in: Claude Code, Codex, Antigravity or OpenCode.
 
 Then:
 

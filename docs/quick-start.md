@@ -23,6 +23,17 @@ With Docker you need only Docker for the board. The Docker image does not contai
 
 ## 2. Start the board
 
+One command does the steps 1 and 2 on macOS, Debian, Ubuntu and Raspberry Pi OS (64-bit). It installs the programs
+that are missing, puts the board in the folder `~/gemba-board` and starts it. A second run updates the board.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/itigges22/gemba-board/main/install.sh | bash
+```
+
+Start the board again later with `cd ~/gemba-board && .venv/bin/gemba serve`.
+
+To do the steps by hand:
+
 ```sh
 git clone https://github.com/itigges22/gemba-board
 cd gemba-board

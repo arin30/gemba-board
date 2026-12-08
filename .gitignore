@@ -13,3 +13,4 @@ build/
 /recovery/
 ui/node_modules/
 gemba/pages/dist/
+gemba-data/
