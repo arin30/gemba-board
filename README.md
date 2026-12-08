@@ -89,7 +89,7 @@ reads its report and decides the next step. [How the factory works](docs/autopil
 | **Agents page** | Each session with its model, each background agent and each scheduled job. |
 | **Nodes** | Run the agents on this computer, or on [other machines](docs/nodes.md) through SSH. |
 | **Accounts and roles** | Owner, maintainer, member and viewer. You manage them in [Settings](docs/roles.md). |
-| **Measures** | Quality, flow of work and token use, from the board's own records. |
+| **Measures** | Quality, flow of work and token use, from the board's own records. The board measures the complexity of your code itself, with no outside service. |
 | **Notices** | A message on your phone through ntfy when an item needs you. |
 | **One data folder** | SQLite files in one folder. A copy of the folder is a backup. |
 

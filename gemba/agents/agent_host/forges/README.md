@@ -45,6 +45,7 @@ calls `forge_use_repository` first when no worktree exists.
 | `forge_pr_merge <pull request> <work branch> [<commit>]` | Merge the pull request as one commit, or put it in the merge queue of the work branch when a queue exists. With a commit, merge only when that commit is the head of the pull request. Print nothing. |
 | `forge_open_prs <owner/name>` | Print the open pull requests of the repository as a JSON list. See "The open pull requests". |
 | `forge_check <owner/name> <work branch>` | Print one JSON object for the set-up page of the board, with the keys `program`, `signed_in`, `repository`, `push`, `branch` and `ci`. Each value is `true` or `false`. |
+| `forge_source <owner/name> <branch>` | Print the files of the branch as one `.tar.gz` archive. Its one top folder has a name that ends with a hyphen and the commit. The board measures the code from it. |
 | `forge_set_secret <name> <owner/name>` | Set a secret of the repository for its workflows. The value comes on the standard input. Print nothing. |
 
 ### The state of a pull request

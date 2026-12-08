@@ -143,6 +143,10 @@ forge_check() {
        "\"branch\": $branch, \"ci\": $ci}"
 }
 
+# forge_source <owner/name> <branch>: prints the files of the branch as one .tar.gz archive. Its one top folder has
+# a name that ends with a hyphen and the commit of the branch.
+forge_source() { gh api "repos/$1/tarball/$2"; }
+
 # forge_set_secret <name> <owner/name>: sets a secret of the repository for its workflows. The value comes on the
 # standard input.
 forge_set_secret() { gh secret set "$1" --repo "$2" >&2; }  # gh reads the value from stdin when no --body is given

@@ -71,6 +71,9 @@
 #                        what the set-up page of the board shows of this machine, as JSON: {"git": true when the
 #                        program is installed, "tmux": the same, "forge": what forge_check prints for the repository
 #                        and the work branch}
+#   source <repository> <work branch>
+#                        the files of the work branch as a .tar.gz archive in base64, for the board's own measure of
+#                        the code (gemba/measures/own_scan.py)
 #   install-plugin <tool>
 #                        registers the report plugin of the board (gemba_plugin.py, an MCP server) in the tool's own
 #                        configuration, for this user. A second call changes nothing
@@ -100,7 +103,7 @@ if [[ "$verb" == merge-pr ]]; then
   number=$tool commit=$repository repository=$name base=
 elif [[ "$verb" == open-prs || "$verb" == set-secret ]]; then
   repository=$name
-elif [[ "$verb" == check ]]; then
+elif [[ "$verb" == check || "$verb" == source ]]; then
   repository=$name base=$tool
 elif [[ "$verb" != merge-pr && "$verb" != list && "$verb" != usage && "$verb" != tokens && "$verb" != tools && "$verb" != update && "$verb" != install-plugin && "$verb" != chat ]]; then
   [[ "$name" =~ ^(gf-[0-9]+(-plan|-review)?|factory-qa)$ ]] || { echo "bad session name" >&2; exit 2; }
@@ -108,7 +111,7 @@ fi
 dir=~/gemba-sessions/"$name"
 # start saves the repository, the work branch, the model and the effort of the session in its folder. Each later verb
 # reads them there.
-if [[ "$verb" != start && "$verb" != open-prs && "$verb" != set-secret && "$verb" != merge-pr && "$verb" != check ]]; then
+if [[ "$verb" != start && "$verb" != open-prs && "$verb" != set-secret && "$verb" != merge-pr && "$verb" != check && "$verb" != source ]]; then
   repository=$(cat "$dir/repository" 2>/dev/null || true)
   base=$(cat "$dir/base" 2>/dev/null || true)
   model=$(cat "$dir/model" 2>/dev/null || true)
@@ -455,6 +458,10 @@ print(json.dumps({"open": json.load(sys.stdin), "published": published}))' ~/gem
     [[ -n "$repository" && -n "$base" ]] || { echo "check needs the repository and the work branch" >&2; exit 2; }
     installed() { if command -v "$1" > /dev/null; then echo true; else echo false; fi; }
     echo "{\"git\": $(installed git), \"tmux\": $(installed tmux), \"forge\": $(forge_check "$repository" "$base")}"
+    ;;
+  source)
+    [[ -n "$repository" && -n "$base" ]] || { echo "source needs the repository and the work branch" >&2; exit 2; }
+    forge_source "$repository" "$base" | base64
     ;;
   install-plugin)
     # The second word is the tool here, not a session.

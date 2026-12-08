@@ -3,11 +3,12 @@
 A route gets the shared parts of the board (board.py) from `request.app.state.board`. measure_pages.py,
 quality_page.py and factory_measures.py make the answers.
 """
+from contextlib import closing
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, HTTPException, Request
 
-from gemba.measures import factory_measures
+from gemba.measures import factory_measures, own_scan
 from gemba.measures.feeds import scope_status
 from gemba.measures.measures import new_findings_chart
 from gemba.measures.operator_measures import findings_view, live_ranking, waiting_work
@@ -79,6 +80,12 @@ def api_quality(request:Request):
     board.actor(request,"read")
     feeds={name:board.passive_feed(project,name) for name in ("github_checks","sonar")}
     for feed in feeds.values(): feed["scope_status"]=scope_status(feed)
+    if not feeds["sonar"]["data"]:
+        # A project with no scan service shows the board's own measure of the code (own_scan.py). It has the
+        # cyclomatic complexity only.
+        with closing(board.ledger._connect()) as db:
+            feeds["sonar"]["data"]=own_scan.latest(db,project)
+        query={**query,"metric":"cyclomatic"}
     checks,sonar=feeds["github_checks"]["data"],feeds["sonar"]["data"]
     findings=findings_view(sonar) if sonar else None
     # The page shows each file of the folder and cuts the list itself, so the ranking has no pages.

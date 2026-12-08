@@ -6,7 +6,8 @@ RESULTS = {"success": "Passed", "failure": "Failed", "skipped": "Skipped", "canc
 # The plain names of the measures that the code scan gives (feeds.METRICS).
 MEASURES = {"bugs": "Bugs", "code_smells": "Problems that make the code hard to change", "cognitive_complexity": "Complexity: effort to read",
             "complexity": "Complexity: paths to test", "coverage": "Code that the tests run (%)",
-            "duplicated_lines_density": "Repeated lines (%)", "ncloc": "Lines of code", "vulnerabilities": "Security weaknesses"}
+            "duplicated_lines_density": "Repeated lines (%)", "ncloc": "Lines of code", "vulnerabilities": "Security weaknesses",
+            "functions": "Functions", "complex_functions": "Functions with more than 10 paths to test"}
 COMPARE = {"GT": "more than", "LT": "less than", "EQ": "equal to", "NE": "different from"}
 
 
@@ -177,10 +178,13 @@ def records(feeds, findings):
 
 
 def hardest_files(sonar, size=10):
-    """The files that take the most effort to read (cognitive complexity), the largest first, as bars."""
-    rows = sorted((r for r in (sonar or {}).get("files") or [] if r.get("cognitive")), key=lambda r: -r["cognitive"])
+    """The files that take the most effort to read (cognitive complexity), the largest first, as bars. The
+    board's own measure has no cognitive complexity, and its files are in the order of their cyclomatic complexity."""
+    files = (sonar or {}).get("files") or []
+    metric = "cognitive" if any(r.get("cognitive") for r in files) else "cyclomatic"
+    rows = sorted((r for r in files if r.get(metric)), key=lambda r: -r[metric])
     return {"title": "Hardest files to change", "full": None, "empty": "No file was measured yet.",
-            "bars": [{"name": r["path"], "value": r["cognitive"], "text": f"{r['cognitive']} points", "href": None,
+            "bars": [{"name": r["path"], "value": r[metric], "text": f"{r[metric]} points", "href": None,
                       "tone": "plain"} for r in rows[:size]]}
 
 

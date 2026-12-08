@@ -9,7 +9,7 @@ import os
 import threading
 import time
 
-from gemba.measures import feeds
+from gemba.measures import feeds, own_scan
 from gemba.notices import factory_alerts
 from gemba.agents import settings
 from gemba.agents.autopilot import Autopilot, agent_host
@@ -47,8 +47,22 @@ def feeds_step(data, origin):
         feeds.refresh_all(data, registry)
 
 
+def code_measure_step(data, origin):
+    """Measure the code of each project that has a repository (own_scan.py). A project whose work branch has no new
+    commit keeps its report."""
+    ledger = Ledger(data / "work.sqlite")
+    autopilot, host = Autopilot(ledger), agent_host(ledger, data)
+    with closing(ledger._connect()) as db:
+        projects = [row["project"] for row in db.execute("SELECT project FROM autopilot_settings")]
+        for project in projects:
+            repository, branch = autopilot.target(project)
+            if repository:
+                own_scan.refresh(db, host, project, repository, branch, datetime.now(timezone.utc).isoformat(timespec="seconds"))
+
+
 # (name, seconds between two starts, function)
-JOBS = (("autopilot", 60, autopilot_step), ("notices", 300, notices_step), ("feeds", 300, feeds_step))
+JOBS = (("autopilot", 60, autopilot_step), ("notices", 300, notices_step), ("feeds", 300, feeds_step),
+        ("code measure", 3600, code_measure_step))
 
 
 def _now():

@@ -11,10 +11,13 @@ fastapi==0.162.0
 h11==0.16.0
 idna==3.20
 Jinja2==3.1.6
+lizard==1.26.1
 MarkupSafe==3.0.4
 opentelemetry-api==1.45.2
+pathspec==1.1.1
 pydantic==2.14.3
 pydantic_core==2.50.4
+Pygments==2.21.0
 python-multipart==0.0.33
 simpleeval==1.0.8
 starlette==1.10.0

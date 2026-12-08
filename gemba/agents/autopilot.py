@@ -507,6 +507,11 @@ class Host:
         "repository", "push", "branch", "ci"}}, each true or false, as gemba-session check prints it."""
         return json.loads(self.run("check", repository, branch))
 
+    def source(self, repository, branch):
+        """The files of the branch as a .tar.gz archive in base64, as gemba-session source prints it."""
+        # shortcut: the whole archive is in memory; send it as a file when a repository is too large for that.
+        return self.run("source", repository, branch, timeout=300)
+
     def install_plugin(self, tool):
         """Register the report plugin of the board in the tool. A second call changes nothing."""
         self.run("install-plugin", tool)
