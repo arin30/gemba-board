@@ -31,6 +31,9 @@ class AgentMachine:
     def __init__(self, files):
         self.files, self.commit, self.sent = files, COMMIT, 0
 
+    def check(self, repository, branch):
+        return {"forge": {"commit": self.commit}}
+
     def source(self, repository, branch):
         self.sent += 1
         return base64.b64encode(archive(self.files, self.commit)).decode()
@@ -53,6 +56,7 @@ def test_a_branch_with_no_new_commit_keeps_its_report(tmp_path):
         own_scan.refresh(db, machine, "P", "octocat/hello", "main", "2026-12-08T00:00:00+00:00")
         own_scan.refresh(db, machine, "P", "octocat/hello", "main", "2026-12-09T00:00:00+00:00")
         assert own_scan.latest(db, "P")["analysis_at"] == "2026-12-08T00:00:00+00:00"
+        assert machine.sent == 1  # the board got the files one time only
 
         machine.commit = "b" * 40
         own_scan.refresh(db, machine, "P", "octocat/hello", "main", "2026-12-09T00:00:00+00:00")

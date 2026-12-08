@@ -120,17 +120,17 @@ forge_open_prs() {
 
 # forge_check <owner/name> <work branch>: prints what the set-up page of the board shows, as one JSON object:
 # {"program": gh is installed, "signed_in": gh is signed in, "repository": the user can read the repository, "push":
-# the user can push to it, "branch": the work branch exists, "ci": the repository has one automatic check or more}.
-# A value is false when a value before it is false.
+# the user can push to it, "branch": the work branch exists, "commit": the newest commit of the work branch or "",
+# "ci": the repository has one automatic check or more}. A value is false when a value before it is false.
 forge_check() {
-  local program=false signed_in=false repository=false push=false branch=false ci=false
+  local program=false signed_in=false repository=false push=false branch=false ci=false commit=
   if command -v gh > /dev/null; then
     program=true
     if gh auth status > /dev/null 2>&1; then
       signed_in=true
       if push=$(gh api "repos/$1" -q .permissions.push 2> /dev/null); then
         repository=true
-        if gh api "repos/$1/branches/$2" > /dev/null 2>&1; then branch=true; fi
+        if commit=$(gh api "repos/$1/branches/$2" -q .commit.sha 2> /dev/null); then branch=true; else commit=; fi
         # shortcut: counts only the workflows of GitHub Actions; read the checks of the newest commit when a user
         # has another service for the checks.
         if [[ $(gh api "repos/$1/actions/workflows" -q .total_count 2> /dev/null) -gt 0 ]]; then ci=true; fi
@@ -140,7 +140,7 @@ forge_check() {
     fi
   fi
   echo "{\"program\": $program, \"signed_in\": $signed_in, \"repository\": $repository, \"push\": $push," \
-       "\"branch\": $branch, \"ci\": $ci}"
+       "\"branch\": $branch, \"commit\": \"$commit\", \"ci\": $ci}"
 }
 
 # forge_source <owner/name> <branch>: prints the files of the branch as one .tar.gz archive. Its one top folder has

@@ -504,7 +504,8 @@ class Host:
 
     def check(self, repository, branch):
         """What the set-up page shows of this machine: {"git", "tmux", "forge": {"program", "signed_in",
-        "repository", "push", "branch", "ci"}}, each true or false, as gemba-session check prints it."""
+        "repository", "push", "branch", "commit", "ci"}}, as gemba-session check prints it. "commit" is the newest
+        commit of the branch. Each other value is true or false."""
         return json.loads(self.run("check", repository, branch))
 
     def source(self, repository, branch):

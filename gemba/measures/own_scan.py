@@ -1,6 +1,6 @@
 """The board's own measure of the code of a project. It needs no outside service and no key.
 
-The agent machine sends the files of the work branch (gemba-session source). The board measures them with lizard,
+When the work branch has a new commit, the agent machine sends its files (gemba-session source). The board measures them with lizard,
 which reads most programming languages. For each file it counts the lines of code and the cyclomatic complexity: the
 number of paths through its functions that a test must cover. The page "Quality" shows the newest measure of a
 project that has no scan service.
@@ -24,14 +24,9 @@ FUNCTION_LIMIT = 10
 MOST_FILES = 5000
 
 
-def revision_of(archive):
-    """The commit of the archive. The host of the repository names the one top folder <owner>-<name>-<commit>."""
-    with tarfile.open(fileobj=io.BytesIO(archive), mode="r:gz") as tar:
-        return tar.next().name.split("/")[0].rsplit("-", 1)[-1]
-
-
 def measure(archive, repository, branch, now):
-    """Measure the files of the archive (the bytes of a .tar.gz). Returns the report in the shape that the page
+    """Measure the files of the archive (the bytes of a .tar.gz). The host of the repository names its one top
+    folder <owner>-<name>-<commit>. Returns the report in the shape that the page
     "Quality" reads from a scan service: the totals in "metrics" and one row for each file in "files"."""
     with tempfile.TemporaryDirectory() as folder:
         with tarfile.open(fileobj=io.BytesIO(archive), mode="r:gz") as tar:
@@ -60,11 +55,11 @@ def latest(db, project):
 
 def refresh(db, host, project, repository, branch, now):
     """Measure the work branch of the project when it has a new commit, and save the report."""
-    archive = base64.b64decode(host.source(repository, branch))
+    commit = host.check(repository, branch)["forge"]["commit"]
     last = latest(db, project)
-    if last and (last["component"], last["branch"], last["revision"]) == (repository, branch, revision_of(archive)):
+    if not commit or (last and (last["component"], last["branch"], last["revision"]) == (repository, branch, commit)):
         return
-    report = measure(archive, repository, branch, now)
+    report = measure(base64.b64decode(host.source(repository, branch)), repository, branch, now)
     with db:
         db.execute("INSERT INTO code_scans(project,report) VALUES(?,?) ON CONFLICT(project) DO UPDATE SET report=excluded.report",
                    (project, json.dumps(report)))

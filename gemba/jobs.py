@@ -49,7 +49,7 @@ def feeds_step(data, origin):
 
 def code_measure_step(data, origin):
     """Measure the code of each project that has a repository (own_scan.py). A project whose work branch has no new
-    commit keeps its report."""
+    commit keeps its report, and the board then gets no files."""
     ledger = Ledger(data / "work.sqlite")
     autopilot, host = Autopilot(ledger), agent_host(ledger, data)
     with closing(ledger._connect()) as db:
@@ -62,7 +62,7 @@ def code_measure_step(data, origin):
 
 # (name, seconds between two starts, function)
 JOBS = (("autopilot", 60, autopilot_step), ("notices", 300, notices_step), ("feeds", 300, feeds_step),
-        ("code measure", 3600, code_measure_step))
+        ("code measure", 300, code_measure_step))
 
 
 def _now():

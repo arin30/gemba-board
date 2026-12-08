@@ -90,7 +90,7 @@ export default function Quality({ data }: { data: api.Quality }) {
       {data.charts.length > 0 && <ControlCharts charts={data.charts} />}
 
       <div style={columns}>
-        <Card title={data.hardest.title} line="The effort to read each file: its cognitive complexity">
+        <Card title={data.hardest.title} line="The complexity of each file, the largest first">
           <Bars chart={data.hardest} />
         </Card>
         {data.families.length > 0 && (

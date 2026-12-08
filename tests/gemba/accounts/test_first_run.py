@@ -68,7 +68,7 @@ class AgentMachine:
     """Stands for the machine that runs the agents: what gemba-session check and gemba-session tools print."""
 
     def __init__(self, *, ci):
-        self.forge = {"program": True, "signed_in": True, "repository": True, "push": True, "branch": True, "ci": ci}
+        self.forge = {"program": True, "signed_in": True, "repository": True, "push": True, "branch": True, "commit": "a" * 40, "ci": ci}
         self.tool = {"title": "Claude Code", "installed": True, "signed_in": True, "plugin": False}
 
     def check(self, repository, branch):
