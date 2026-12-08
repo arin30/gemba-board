@@ -6,6 +6,9 @@ failure is recorded, and the job runs again at its next time.
 from contextlib import closing
 from datetime import datetime, timezone
 import os
+from pathlib import Path
+import subprocess
+import sys
 import threading
 import time
 
@@ -60,9 +63,33 @@ def code_measure_step(data, origin):
                 own_scan.refresh(db, host, project, repository, branch, datetime.now(timezone.utc).isoformat(timespec="seconds"))
 
 
+def commits_behind(folder):
+    """How many commits of its repository the board in this folder does not have. 0 when the folder is not a git
+    clone with a branch that follows the repository, for example in the Docker image."""
+    def git(*words):
+        return subprocess.run(["git", "-C", str(folder), *words], capture_output=True, text=True, timeout=120)
+    if git("rev-parse", "@{upstream}").returncode != 0:
+        return 0
+    fetched = git("fetch", "-q")
+    if fetched.returncode != 0:
+        raise RuntimeError(f"git fetch failed: {fetched.stderr.strip()}")
+    return int(git("rev-list", "--count", "HEAD..@{upstream}").stdout)
+
+
+def update_check_step(data, origin, folder=Path(sys.prefix).parent):
+    """Record if a newer version of the board exists. The header of each page then tells the operator."""
+    (data / "update-waits").write_text(str(commits_behind(folder)))
+
+
+def update_waits(data):
+    """True when the last update check found a newer version of the board."""
+    record = data / "update-waits"
+    return record.exists() and record.read_text() != "0"
+
+
 # (name, seconds between two starts, function)
 JOBS = (("autopilot", 60, autopilot_step), ("notices", 300, notices_step), ("feeds", 300, feeds_step),
-        ("code measure", 300, code_measure_step))
+        ("code measure", 300, code_measure_step), ("update check", 3600, update_check_step))
 
 
 def _now():

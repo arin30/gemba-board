@@ -1,4 +1,5 @@
 from contextlib import closing
+import subprocess
 import threading
 
 from gemba import jobs
@@ -54,3 +55,26 @@ def test_a_job_that_fails_does_not_stop_the_other_job_and_each_runs_again_at_its
 
     assert ran == ["fails", "works", "works", "fails", "works"]
     assert recorded(tmp_path) == {"fails": "failed: SystemExit: held", "works": "ok"}
+
+
+def test_the_update_check_records_that_the_repository_has_a_newer_version(tmp_path):
+    def git(folder, *words):
+        subprocess.run(["git", "-C", str(folder), "-c", "user.name=t", "-c", "user.email=t@example.com", *words],
+                       check=True, capture_output=True)
+
+    repository, board, data = tmp_path / "repository", tmp_path / "board", tmp_path / "data"
+    repository.mkdir(), data.mkdir()
+    git(repository, "init", "-q")
+    git(repository, "commit", "-q", "--allow-empty", "-m", "first")
+    git(tmp_path, "clone", "-q", str(repository), str(board))
+
+    jobs.update_check_step(data, "", folder=board)
+    assert not jobs.update_waits(data)
+
+    git(repository, "commit", "-q", "--allow-empty", "-m", "second")
+    jobs.update_check_step(data, "", folder=board)
+    assert jobs.update_waits(data)
+
+    # A folder that is not a git clone, such as the Docker image, has no update to show.
+    jobs.update_check_step(data, "", folder=data)
+    assert not jobs.update_waits(data)

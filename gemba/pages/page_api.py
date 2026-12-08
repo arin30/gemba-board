@@ -23,6 +23,7 @@ class Shell(BaseModel):
     unprotected_since: str | None
     can_operate: bool
     can_set_personal: bool
+    update: bool  # a newer version of the board exists; False for a reader without the "operate" grant
 
 
 class Department(BaseModel):

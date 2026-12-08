@@ -36,7 +36,7 @@ def test_the_shell_data_names_the_reader_the_project_and_the_counts(tmp_path):
         "user": "owner", "role": "Owner", "project": "P", "projects": ["P"], "theme": "system",
         "triage": 1, "actions": 1, "autopilot_on": False, "working": 0, "alerts": 0, "unprotected": 0,
             "unprotected_since": None,
-        "can_operate": True, "can_set_personal": True,
+        "can_operate": True, "can_set_personal": True, "update": False,
     }
 
     viewer = TestClient(app, base_url=origin)
@@ -140,7 +140,7 @@ def test_the_agents_data_lists_the_sessions_the_background_agents_and_the_jobs(t
     # A new board: no tool is found yet and the Factory QA Agent is off. Each row tells the next step.
     assert [(agent["name"], agent["state"], agent["link"]) for agent in data["background"]] == [
         ("Factory lead", "Needs OpenCode", None), ("Factory QA Agent", "Off", "/operations#settings-limits")]
-    autopilot_job, notices_job, _, _ = data["jobs"]
+    autopilot_job, notices_job, _, _, _ = data["jobs"]
     assert autopilot_job == {"name": "autopilot", "every": "1 min", "last_run": None, "result": None}
     assert (notices_job["every"], notices_job["result"]) == ("5 min", "ok")
 

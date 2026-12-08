@@ -16,6 +16,7 @@ export type Shell = {
   unprotected_since: string | null;
   can_operate: boolean;
   can_set_personal: boolean;
+  update: boolean;
 };
 
 export type Department = {

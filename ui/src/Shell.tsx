@@ -193,6 +193,7 @@ export default function Shell(props: {
             Records saved only on this board, not yet independently protected: {shell.unprotected}, the oldest since {shell.unprotected_since}
           </Text>
         )}
+        {shell.update && <Text weight="bold">A newer version of the board exists. Stop the board, run .venv/bin/gemba update in its folder, and start it again.</Text>}
       </Inline>
     </Stack>
   );

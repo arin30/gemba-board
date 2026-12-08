@@ -5,6 +5,7 @@ from pathlib import Path
 from fastapi import APIRouter, Request
 from fastapi.responses import Response
 
+from gemba import jobs
 from gemba.pages import page_api, settings_overview
 
 # The board's one script. Every page works without it; it only adds conveniences.
@@ -30,6 +31,8 @@ def api_shell(request:Request):
     return {**common,"role":common["role"].replace("_"," ").capitalize() if common["role"] else None,
             "theme":common["personal"]["theme"],"triage":counts["triage"],"actions":counts["actions"],
             "working":status["agents"],
+            # A newer version of the board exists (jobs.update_check_step). Only an operator can update it.
+            "update":common["can_operate"] and jobs.update_waits(board.root),
             "unprotected":status["waiting"],
             "unprotected_since":settings_overview.when(status["oldest"]) if status["waiting"] else None}
 
