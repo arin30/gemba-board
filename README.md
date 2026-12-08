@@ -1,79 +1,125 @@
-# Gemba Board
+<p align="center">
+  <img src="docs/assets/banner.png" alt="Gemba Board" width="720">
+</p>
 
-Gemba Board is a web board that runs AI coding agents against your repository. You add a work item. The board
-starts agent sessions that plan the item, build it, review it and merge the pull request. You see each step on
-the board and you answer only the questions that need a person.
+<p align="center">
+  <b>A board that runs AI coding agents against your repository.</b><br>
+  You add the work. The agents plan it, build it, review it and merge it.
+</p>
 
-"Gemba" is the place where the work is done. The board shows that place.
+<p align="center">
+  <a href="https://github.com/itigges22/gemba-board/actions/workflows/tests.yml"><img src="https://github.com/itigges22/gemba-board/actions/workflows/tests.yml/badge.svg" alt="tests"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-a4161a" alt="Apache-2.0 licence"></a>
+  <img src="https://img.shields.io/badge/python-3.11%20%7C%203.12-black" alt="Python 3.11 and 3.12">
+  <img src="https://img.shields.io/badge/status-before%200.1.0-a4161a" alt="Status: before 0.1.0">
+  <a href=".github/CONTRIBUTING.md"><img src="https://img.shields.io/badge/pull%20requests-welcome-black" alt="Pull requests welcome"></a>
+</p>
 
-## Status
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#what-you-get">What you get</a> ·
+  <a href="#guides">Guides</a> ·
+  <a href="#status">Status</a>
+</p>
 
-This repository is in preparation for its first release, `0.1.0`. You can start the board and set it up, but it is
-not ready for real work yet. The list below shows what works now and what the first release adds.
+---
 
-| Part | Now | In `0.1.0` |
-|---|---|---|
-| Start with one command on one computer | Yes | Yes |
-| Work items, the factory floor, measures, alerts | Yes | Yes |
-| Agent sessions with Claude Code, Codex, Antigravity and OpenCode | Yes, with one adapter file for each tool. A [rehearsal](docs/rehearsal.md) with a stand-in agent runs one item from capture to merge. A run with a real tool is not yet tested in this repository. | Yes |
-| GitHub repositories | Yes | Yes |
-| GitLab repositories | No. One file holds all calls to the repository host, so GitLab is one more file. | No |
-| Limits of the autopilot in Settings | Yes | Yes |
-| Agents on other machines through SSH | You add a node in Settings and test the connection. | Each node that you add in Settings |
-| One page for all agents: sessions with their models, background agents and scheduled jobs | Yes | Yes |
-| Accounts and roles on the Settings page | Yes | Yes |
-| Phone notices through ntfy, set up in Settings | Yes | Yes |
+"Gemba" (現場) is the place where the work is done. Gemba Board shows that place for a team of AI coding agents. You
+see each item, each agent and each step, and you answer only the questions that need a person.
 
-## Start the board
+The board runs on your own computer. It uses the agent tools that you already have, signed in to your own accounts.
 
-With Docker:
+## Quick start
+
+You need Python 3.11 or later, Node.js 20.19 or later, `git`, `tmux`, and the GitHub program `gh`, signed in.
+You also need one agent tool, signed in: Claude Code, Codex, Antigravity or OpenCode.
 
 ```sh
-docker compose up
-```
-
-Without Docker (Python 3.11 or later, Node.js 20.19 or later, `git`, `tmux`):
-
-```sh
+git clone https://github.com/itigges22/gemba-board
+cd gemba-board
 (cd ui && npm ci --ignore-scripts && npm run build)
 python3 -m venv .venv
 .venv/bin/pip install -c constraints.txt .
 .venv/bin/gemba serve
 ```
 
-Then open http://localhost:8080 . A new board shows the set-up page. The start command prints the set-up code
-that the page asks for. On the page, you make the first account and name your GitHub repository.
+Then:
 
-The board keeps all its data in one folder: `gemba-data` in the current folder, or the Docker volume `gemba-data`.
-The board listens only on this computer. To open it to other computers, put an HTTPS proxy before it and start it
-with `--origin https://your-address`.
+1. Open http://localhost:8080 . Type the set-up code that the command printed.
+2. Make your account and name your GitHub repository, for example `octocat/hello-world`.
+3. Register the report plugin for your tool: `gemba/agents/agent_host/gemba-session install-plugin claude`
+4. Add a work item on the Factory floor.
+5. Turn the autopilot on in Settings.
 
-The Docker image does not contain the agent tools. Install the tools in your own image, or run the agents on a
-second machine.
+The [quick start guide](docs/quick-start.md) has each step in detail.
 
-## Parts of the repository
+**With Docker:** `docker compose up` starts the board. The image does not contain the agent tools, so add a
+[node](docs/nodes.md) that has them.
 
-- `gemba/`: the board. A Python package (FastAPI, SQLite). [docs/README.md](docs/README.md) tells where each thing lives.
-- `ui/`: the React pages of the board.
-- `gemba/agents/agent_host/`: the files for a machine that runs agent sessions. `gemba-session` starts and reads the sessions.
-- `tests/`: the tests, in folders with the names of the code that they test.
-- `deploy/`: the scripts for the optional vault machine.
-- `tools/`: the checks that CI runs.
-- `docs/`: the guides, the decision records and the description of how the agents work.
+## How it works
+
+```
+ You add a work item
+        │
+        ▼
+ ┌────────────┐   ┌────────────┐   ┌────────────┐   ┌────────────┐
+ │    Plan    │──▶│   Build    │──▶│   Review   │──▶│   Merge    │
+ │  an agent  │   │  an agent  │   │  a second  │   │ the board, │
+ │ writes the │   │ opens the  │   │   agent    │   │ after the  │
+ │    plan    │   │pull request│   │  reads it  │   │   checks   │
+ └────────────┘   └────────────┘   └────────────┘   └────────────┘
+        │
+        ▼
+ A question that needs a person goes to "My actions".
+```
+
+Each agent is a usual session of your agent tool in `tmux`, in its own `git` worktree. The board starts the session,
+reads its report and decides the next step. [How the factory works](docs/autopilot-factory.md) gives the full rules.
+
+## What you get
+
+| | |
+|---|---|
+| **Factory floor** | One page shows what the agents do now, what they finished and what comes next. |
+| **Autopilot** | The board starts the sessions, limits how many run and stops at your usage limit. |
+| **Your tools** | Claude Code, Codex, Antigravity and OpenCode. One [adapter file](gemba/agents/agent_host/harnesses/README.md) adds a tool. |
+| **Agents page** | Each session with its model, each background agent and each scheduled job. |
+| **Nodes** | Run the agents on this computer, or on [other machines](docs/nodes.md) through SSH. |
+| **Accounts and roles** | Owner, maintainer, member and viewer. You manage them in [Settings](docs/roles.md). |
+| **Measures** | Quality, flow of work and token use, from the board's own records. |
+| **Notices** | A message on your phone through ntfy when an item needs you. |
+| **One data folder** | SQLite files in one folder. A copy of the folder is a backup. |
 
 ## Guides
 
 - [Quick start on one computer](docs/quick-start.md)
 - [Run the agents on a second machine](docs/nodes.md)
 - [Accounts and roles](docs/roles.md)
+- [How the factory works](docs/autopilot-factory.md)
+- [Add an agent tool](gemba/agents/agent_host/harnesses/README.md)
 - [Add a repository host](gemba/agents/agent_host/forges/README.md)
 - [The vault, an optional second machine](docs/vault.md)
-- [Add an agent tool](gemba/agents/agent_host/harnesses/README.md)
-- [How the factory works](docs/autopilot-factory.md)
+- [All documents](docs/README.md)
 
-## Build and test
+## Status
 
-You need Python 3.11 or later, Node.js 20.19 or later, `git`, `openssl` and GnuPG.
+Gemba Board is before its first release, `0.1.0`. You can start it and set it up. Do not use it for important work
+yet.
+
+| Part | Now |
+|---|---|
+| Start with one command on one computer | Yes |
+| Work items, the Factory floor, measures and alerts | Yes |
+| Agent sessions with Claude Code, Codex, Antigravity and OpenCode | Yes. A [rehearsal](docs/rehearsal.md) with a stand-in agent runs one item from capture to merge. A run with a real tool is not yet tested in this repository. |
+| GitHub repositories | Yes |
+| GitLab repositories | Not yet. One file holds all calls to the repository host, so GitLab is one more file. |
+| Agents on other machines through SSH | You add a node in Settings and test the connection. |
+
+The board listens only on your computer. To open it to other computers, put an HTTPS proxy before it and start it
+with `--origin https://your-address`.
+
+## Contribute
 
 ```sh
 (cd ui && npm ci --ignore-scripts && npm run build)
@@ -82,8 +128,9 @@ python3 -m venv .venv
 .venv/bin/python -m pytest -q -n auto
 ```
 
-See [CONTRIBUTING.md](.github/CONTRIBUTING.md) for the rules of a change and [SECURITY.md](.github/SECURITY.md) to report a
-security problem.
+The tests also need `openssl` and GnuPG. [CONTRIBUTING.md](.github/CONTRIBUTING.md) gives the rules of a change, and
+[docs/README.md](docs/README.md) tells where each thing lives. Report a security problem as
+[SECURITY.md](.github/SECURITY.md) says.
 
 ## Licence
 
