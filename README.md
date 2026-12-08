@@ -114,7 +114,7 @@ yet.
 |---|---|
 | Start with one command on one computer | Yes |
 | Work items, the Factory floor, measures and alerts | Yes |
-| Agent sessions with Claude Code, Codex, Antigravity and OpenCode | Yes. A [rehearsal](docs/rehearsal.md) with a stand-in agent runs one item from capture to merge. A run with a real tool is not yet tested in this repository. |
+| Agent sessions with Claude Code, Codex, Antigravity and OpenCode | Yes. A [rehearsal](docs/rehearsal.md) with a stand-in agent runs one item from capture to merge. One real run with Claude Code on macOS took an item from capture to a merged pull request. The other three tools are not yet tested with a real run. |
 | GitHub repositories | Yes |
 | GitLab repositories | Not yet. One file holds all calls to the repository host, so GitLab is one more file. |
 | Agents on other machines through SSH | You add a node in Settings and test the connection. |
