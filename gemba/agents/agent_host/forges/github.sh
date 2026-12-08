@@ -118,6 +118,31 @@ forge_open_prs() {
   gh pr list --repo "$1" --state open --limit 200 --json number,title,url,headRefName,headRefOid,author
 }
 
+# forge_check <owner/name> <work branch>: prints what the set-up page of the board shows, as one JSON object:
+# {"program": gh is installed, "signed_in": gh is signed in, "repository": the user can read the repository, "push":
+# the user can push to it, "branch": the work branch exists, "ci": the repository has one automatic check or more}.
+# A value is false when a value before it is false.
+forge_check() {
+  local program=false signed_in=false repository=false push=false branch=false ci=false
+  if command -v gh > /dev/null; then
+    program=true
+    if gh auth status > /dev/null 2>&1; then
+      signed_in=true
+      if push=$(gh api "repos/$1" -q .permissions.push 2> /dev/null); then
+        repository=true
+        if gh api "repos/$1/branches/$2" > /dev/null 2>&1; then branch=true; fi
+        # shortcut: counts only the workflows of GitHub Actions; read the checks of the newest commit when a user
+        # has another service for the checks.
+        if [[ $(gh api "repos/$1/actions/workflows" -q .total_count 2> /dev/null) -gt 0 ]]; then ci=true; fi
+      else
+        push=false
+      fi
+    fi
+  fi
+  echo "{\"program\": $program, \"signed_in\": $signed_in, \"repository\": $repository, \"push\": $push," \
+       "\"branch\": $branch, \"ci\": $ci}"
+}
+
 # forge_set_secret <name> <owner/name>: sets a secret of the repository for its workflows. The value comes on the
 # standard input.
 forge_set_secret() { gh secret set "$1" --repo "$2" >&2; }  # gh reads the value from stdin when no --body is given

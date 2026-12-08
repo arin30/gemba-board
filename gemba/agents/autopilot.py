@@ -94,6 +94,17 @@ MODEL_LIMIT = re.compile(r"You've hit your (\w+) limit · resets "
 MAX_SESSIONS_LIMIT = 6
 # The branch that each pull request goes to, until the owner sets another one for the project.
 WORK_BRANCH = "dev"
+# The item that the board adds for a repository with no automatic check (add_ci_item).
+CI_ITEM_ORIGIN = "board:ci-setup"
+CI_ITEM_TITLE = "Add automatic checks (CI) to the repository"
+CI_ITEM_TEXT = (
+    "The repository has no automatic checks. Add a GitHub Actions workflow that runs on each pull request and on "
+    "each push to the work branch. Give it one job for each check that the project can run now: the tests, the "
+    "linter, the type check and the build. Add a check of the complexity of each function that fails only for new "
+    "code above the limit. Use only free tools that run in the workflow. Do not add a service that needs an account, "
+    "a key or a payment. Keep each job short, because GitHub Actions can cost money for a private repository.\n\n"
+    "The board added this item because the repository had no automatic check. To stop this for a project, set "
+    '"Agents add automatic checks (CI)" to 0 on the Settings page.')
 # V1 to-dos that stay out of any automated run (the same three as web.PRESERVED_TODOS).
 PROTECTED_TODOS = (474, 488, 495)
 OPEN_STATES = ("working", "needs_you", "finished")
@@ -491,6 +502,15 @@ class Host:
         """Sets a GitHub Actions secret of the repository. The value goes on stdin, never on a command line."""
         self.run("set-secret", repository, name, stdin=value)
 
+    def check(self, repository, branch):
+        """What the set-up page shows of this machine: {"git", "tmux", "forge": {"program", "signed_in",
+        "repository", "push", "branch", "ci"}}, each true or false, as gemba-session check prints it."""
+        return json.loads(self.run("check", repository, branch))
+
+    def install_plugin(self, tool):
+        """Register the report plugin of the board in the tool. A second call changes nothing."""
+        self.run("install-plugin", tool)
+
     def open_prs(self, repository):
         """{"open": the repository's open pull requests (number, title, url, headRefName, headRefOid, author),
         "published": the branches that the board published there}, as gemba-session open-prs prints it."""
@@ -667,6 +687,21 @@ class Autopilot:
         # shortcut: the agents build in the project's first repository; a project with two needs a setting for it.
         repository = json.loads(registered["repos"])[0] if registered else ""
         return repository, self.settings(project)["branch"]
+
+    def add_ci_item(self, project, owner, key, host):
+        """Add the work item "Add automatic checks (CI)" when the repository has no automatic check and the setting
+        `ci_setup` is on. The item has a fixed origin, so the project gets it one time only: an item that the owner
+        declined does not come back. Returns the item, or None when the board added none."""
+        repository, branch = self.target(project)
+        if not repository or not self._limit(project, "ci_setup"):
+            return None
+        try:
+            forge = host.check(repository, branch)["forge"]
+        except (HostError, ValueError, KeyError):
+            return None  # the set-up page shows what the machine lacks
+        if forge["ci"] or not forge["repository"]:
+            return None
+        return self.ledger.capture(project, owner, key, CI_ITEM_TITLE, detail=CI_ITEM_TEXT, origin=CI_ITEM_ORIGIN)
 
     def save_settings(self, project, owner, key, enabled, max_sessions, branch=None, plan=None):
         """The owner turns autopilot on or off; whoever saves it receives the agents' actions. With no `branch`,

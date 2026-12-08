@@ -60,6 +60,21 @@
 <label>Work branch <input name="branch" value="{{fields.branch or 'main'}}" required></label>
 <p class="hint">The agents make each pull request to this branch.</p>
 <button class="primary">Make the account</button></form>
+{% elif page=='setup_checks' %}{% if checks %}<p>Do the step of each line that is not ready. Then load this page again. A tool with a line that is not ready gets no work.</p>
+<table><thead><tr><th>Check</th><th>State</th><th>Step</th></tr></thead><tbody>
+{% for check in checks %}<tr><td>{{check.name}}</td><td>{{'Ready' if check.ok else 'Not ready'}}</td><td>{{check.fix}}
+{%- if check.plugin %} <form method="post" action="/setup/plugin"><input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="key" value="{{key}}-{{check.plugin}}"><input type="hidden" name="tool" value="{{check.plugin}}"><button>Register the plugin</button></form>{% endif %}</td></tr>
+{% endfor %}</tbody></table>
+<h2>Start the agents</h2>
+{% if autopilot_on %}<p>The autopilot is on. <a href="/">Open the factory floor</a> and add a work item.</p>
+{% else %}<form method="post" action="/setup/start"><input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="key" value="{{key}}">
+{% if has_ci == False %}<label><input type="checkbox" name="ci"{% if adds_ci %} checked{% endif %}> Let the agents add automatic checks (CI) to the repository</label>
+<p class="hint">The repository has no automatic checks. The board adds one work item for them. GitHub Actions can cost money for a private repository.</p>
+{% elif adds_ci %}<input type="hidden" name="ci" value="on">{% endif %}
+<p class="hint">The autopilot starts real agent sessions. They use the plan of each tool that you signed in. As many as {{sessions}} sessions work at one time.</p>
+<button class="primary"{% if not can_start %} disabled{% endif %}>Turn the autopilot on</button></form>
+{% endif %}{% endif %}
+<p class="more"><a href="/">Open the factory floor</a> · <a href="/operations">Settings</a></p>
 {% elif page=='error' %}<p class="error">{{message}}</p>
 <p class="more">{% if user %}<a href="{{back}}">Return to the previous page</a>{% if back!='/' %} · <a href="/">Open the factory floor</a>{% endif %}{% else %}<a href="/login">Sign in</a>{% endif %}</p>
 {% endif %}</main>{% if user %}</div>{% endif %}</body></html>

@@ -3,6 +3,7 @@ and the personal settings.
 
 A route gets the shared parts of the board (board.py) from `request.app.state.board`.
 """
+from contextlib import closing
 from functools import partial
 import hashlib
 from pathlib import Path
@@ -12,6 +13,9 @@ from fastapi.responses import JSONResponse, RedirectResponse, Response
 from starlette.concurrency import run_in_threadpool
 
 from gemba.accounts import first_run, passkey
+from gemba.agents import settings as limits
+from gemba.agents import setup_checks
+from gemba.agents.autopilot import HostError, agent_host
 from gemba.accounts.access import DENSITIES, DEVICE_SECONDS, THEMES, time_zones, valid_csrf
 from gemba.pages import page_api, settings_overview, work_item
 from gemba.pages.saved import SAVES, redirect_saved, undo_form
@@ -50,7 +54,62 @@ async def setup(request:Request):
         response.status_code=400
         return response
     token=await run_in_threadpool(board.access.login,name,fields["password"],request.client.host if request.client else "local",None)
-    return signed_in(request,token)
+    return signed_in(request,token,"/setup/checks")
+
+# ---- The second page of the set-up: what the agents need (setup_checks.py). The owner opens it again at any time. ----
+
+def set_up_state(board,project,host):
+    """What the page "Check the set-up" shows: `checks` are its lines, `can_start` tells if the agents can work,
+    `has_ci` is True when the repository has automatic checks and None when the board could not read that, and
+    `error` is the problem that stopped the reading."""
+    repository,branch=board.autopilot.target(project)
+    nothing={"checks":[],"can_start":False,"has_ci":None}
+    if not repository:
+        return {**nothing,"error":"This project has no repository. Give it one on the Settings page."}
+    try:
+        facts,tools=host.check(repository,branch),host.tools()
+    except (HostError,ValueError) as problem:
+        return {**nothing,"error":f"The machine that runs the agents did not answer: {problem}"}
+    return {"checks":setup_checks.machine_lines(facts,repository,branch)+setup_checks.tool_lines(tools),
+            "can_start":setup_checks.can_start(facts,tools,repository,branch),
+            "has_ci":facts["forge"]["ci"] if facts["forge"]["repository"] else None,"error":None}
+
+@router.get("/setup/checks")
+async def setup_checks_page(request:Request):
+    board=request.app.state.board
+    project=request.state.project
+    board.actor(request,"operate")
+    host=request.app.state.factory_host or agent_host(board.ledger,board.root)
+    state=await run_in_threadpool(set_up_state,board,project,host)
+    with closing(board.ledger._connect()) as db:
+        adds_ci=bool(limits.get(db,project,"ci_setup"))
+    return board.page(request,"Check the set-up","setup_checks",adds_ci=adds_ci,**state,
+                      sessions=board.autopilot.settings(project)["max_sessions"])
+
+@router.post("/setup/plugin")
+async def setup_plugin(request:Request):
+    """The owner registers the report plugin of the board in one agent tool."""
+    board=request.app.state.board
+    _,f=await board.write_form(request,"operate")
+    host=request.app.state.factory_host or agent_host(board.ledger,board.root)
+    try: await run_in_threadpool(host.install_plugin,str(f.get("tool","")))
+    except HostError as problem: raise HTTPException(400,f"The tool did not register the plugin: {problem}")
+    return RedirectResponse("/setup/checks",303)
+
+@router.post("/setup/start")
+async def setup_start(request:Request):
+    """The owner turns the autopilot on from the set-up page, and says if the agents add automatic checks (CI)."""
+    board=request.app.state.board
+    project=request.state.project
+    who,f=await board.write_form(request,"operate")
+    key=str(f.get("key",""))
+    try:
+        limits.set_values(board.ledger,project,who,f"{key}/ci",{"ci_setup":int(f.get("ci")=="on")})
+        board.autopilot.save_settings(project,who,key,True,board.autopilot.settings(project)["max_sessions"])
+    except (ValueError,LedgerInvalid) as problem: raise HTTPException(400,str(problem))
+    host=request.app.state.factory_host or agent_host(board.ledger,board.root)
+    await run_in_threadpool(board.autopilot.add_ci_item,project,who,f"{key}/ci-item",host)
+    return RedirectResponse("/",303)
 
 @router.post("/login")
 async def login(request:Request):
@@ -71,14 +130,14 @@ async def login(request:Request):
                         samesite="strict",path="/",max_age=DEVICE_SECONDS)
     return response
 
-def signed_in(request,token):
-    """The answer to a good sign-in: the browser gets its session and goes to the board.
+def signed_in(request,token,to="/"):
+    """The answer to a good sign-in: the browser gets its session and goes to the board, or to the page `to`.
     Returns None, and closes the session, when the account can open no project."""
     board=request.app.state.board
     if not board.visible_projects(board.access.session(token)["name"]):
         board.access.logout(token)
         return None
-    response=RedirectResponse("/",303)
+    response=RedirectResponse(to,303)
     response.set_cookie(board.session_cookie,token,httponly=True,secure=board.secure,samesite="strict",path="/",max_age=28800)
     return response
 

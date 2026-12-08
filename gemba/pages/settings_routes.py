@@ -343,6 +343,10 @@ async def autopilot_settings(request:Request):
     plan=str(f["plan"]).strip() if "plan" in f else None  # a form with no plan field keeps the plan
     try: board.autopilot.save_settings(project,who,str(f.get("key","")),on,count,str(f.get("branch","")).strip() or None,plan)
     except ValueError as exc: raise HTTPException(400,str(exc))
+    if on:
+        # A repository with no automatic check gets one work item for them, unless the owner set that off.
+        host=request.app.state.factory_host or agent_host(board.ledger,board.root)
+        await run_in_threadpool(board.autopilot.add_ci_item,project,who,f"{f.get('key','')}/ci-item",host)
     return redirect_saved("/operations#autopilot","autopilot")
 
 @router.post("/operations/models/key")

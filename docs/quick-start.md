@@ -31,23 +31,25 @@ The command prints the address of the board and a set-up code.
 1. Open http://localhost:8080 . A new board shows the set-up page.
 2. Type the set-up code, a name for your account and a password of 12 characters or more.
 3. Type your repository as GitHub names it, for example `octocat/hello-world`, and the branch that receives the work.
-4. Sign in with the new account. This account is the owner of the project.
 
-## 4. Register the report plugin in each tool
+The board signs you in. This account is the owner of the project.
 
-An agent reports its work to the board through a small plugin. Register it one time for each tool that you use:
+## 4. Check the set-up
 
-```sh
-gemba/agents/agent_host/gemba-session install-plugin claude
-```
+The board opens the page "Check the set-up". The page shows each thing that the agents need: `git`, `tmux`, the
+sign-in of `gh`, the repository, the work branch and each agent tool that the board found.
 
-Use `codex`, `agy` or `opencode` in place of `claude` for the other tools. The Departments page shows each tool
-that the board found, its version and its state.
+1. Do the step of each line that is not ready. Then load the page again.
+2. An agent reports its work to the board through a small plugin. Push "Register the plugin" for each tool.
+3. If the repository has no automatic checks (CI), the page offers one work item in which the agents add them.
+   GitHub Actions can cost money for a private repository. Clear the box if you do not want the item.
+
+You can open the page again at any time: http://localhost:8080/setup/checks .
 
 ## 5. Give the factory work
 
-1. On the Factory floor, add a work item. Write what you want and how you know that it is done.
-2. On the Settings page, turn the autopilot on.
+1. On the page "Check the set-up", turn the autopilot on.
+2. On the Factory floor, add a work item. Write what you want and how you know that it is done.
 3. The board starts a session that plans the item. Then sessions build it, review it and merge the pull request.
 4. The Agents page shows each session, each background agent and each scheduled job.
 5. My actions shows each question that needs you. You get nothing there when the agents can decide.

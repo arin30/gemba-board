@@ -48,9 +48,8 @@ Then:
 
 1. Open http://localhost:8080 . Type the set-up code that the command printed.
 2. Make your account and name your GitHub repository, for example `octocat/hello-world`.
-3. Register the report plugin for your tool: `gemba/agents/agent_host/gemba-session install-plugin claude`
-4. Add a work item on the Factory floor.
-5. Turn the autopilot on in Settings.
+3. The board checks your set-up and names the step for each thing that is not ready.
+4. Turn the autopilot on, and add a work item on the Factory floor.
 
 The [quick start guide](docs/quick-start.md) has each step in detail.
 
