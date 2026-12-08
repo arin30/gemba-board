@@ -8,6 +8,16 @@ This guide starts the board on one computer and connects one GitHub repository. 
 - The GitHub command line program `gh`, signed in to an account that can push to your repository.
 - One agent tool or more, signed in: Claude Code (`claude`), Codex (`codex`), Antigravity (`agy`) or OpenCode (`opencode`).
 
+On Debian, Ubuntu or Raspberry Pi OS (64-bit), this command installs the programs, without Node.js and the agent
+tool:
+
+```sh
+sudo apt install git tmux gh python3-venv
+```
+
+Then run `node --version`. If Node.js is missing or older than 20.19, install a newer one from
+https://nodejs.org/en/download . Sign in to GitHub with `gh auth login`.
+
 With Docker you need only Docker for the board. The Docker image does not contain the agent tools, so add a
 [node](nodes.md) that has them.
 
@@ -25,6 +35,13 @@ python3 -m venv .venv
 With Docker, run `docker compose up` in the folder of the repository.
 
 The command prints the address of the board and a set-up code.
+
+The board listens only on its own computer. If the board runs on a second computer, such as a Raspberry Pi, make
+a tunnel from your own computer and then open http://localhost:8080 there:
+
+```sh
+ssh -L 8080:localhost:8080 <user>@<address of the second computer>
+```
 
 ## 3. Make the first account
 
