@@ -46,7 +46,7 @@ def test_the_owner_saves_the_limits_on_the_settings_page_and_a_viewer_cannot(tmp
     with closing(ledger._connect()) as db:
         assert settings.get(db, "P", "qa_agent") == 1 and settings.on_in_any_project(db, "qa_agent")
     part = next(p for p in owner.get("/api/operations").json()["parts"] if p["id"] == "settings-limits")
-    assert part["tables"][0]["rows"][-1][0] == "Factory QA Agent on (1) or off (0)"
+    assert part["tables"][0]["rows"][-1][0] == "Factory QA Agent on (1) or off (0). It repairs the board itself: it can open pull requests to the repository of Gemba Board with your GitHub account"
     assert part["now"] == "1 changed"
 
     refused = owner.post("/operations/limits", data=form | {"key": "limits-2", "merge_stop": 99}, headers={"origin": origin})

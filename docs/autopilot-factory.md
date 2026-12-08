@@ -24,7 +24,8 @@ When a change and this file disagree, change one of them in the same pull reques
 - The agents follow the board's process (plan, build, review, merge) and report through it.
 
 **The Factory QA Agent keeps the flow smooth.** It is one agent session that is always on. It is not a work
-item and holds no work slot. It is off in a new board.
+item and holds no work slot. It is off in a new board. It repairs the board itself, so it can open pull requests
+to the repository of Gemba Board with the GitHub account of the owner. Turn it on only when you want that.
 
 - The board tells the Factory QA Agent about each condition that stops the flow: a session that is quiet for
   6 hours, a session that stopped before it finished, a session that waits for the owner for 24 hours, and each

@@ -19,7 +19,8 @@ KEYS = (
     ("department_idle_hours", "Hours with no waiting work before a department asks to remove one agent", 24, 1, 720),
     ("size_declined_days", "Days with no new size request after the owner declined one", 7, 0, 90),
     ("ci_setup", "Agents add automatic checks (CI) to a repository that has none: on (1) or off (0)", 1, 0, 1),
-    ("qa_agent", "Factory QA Agent on (1) or off (0)", 0, 0, 1),
+    ("qa_agent", "Factory QA Agent on (1) or off (0). It repairs the board itself: it can open pull requests to the "
+                 "repository of Gemba Board with your GitHub account", 0, 0, 1),
 )
 DEFAULTS = {key: default for key, _, default, _, _ in KEYS}
 
