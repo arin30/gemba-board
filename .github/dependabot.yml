@@ -1,0 +1,17 @@
+version: 2
+# One pull request each week for each group, so that the maintainer reads few of them.
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: npm
+    directory: /ui
+    schedule:
+      interval: weekly
+    groups:
+      pages:
+        patterns: ["*"]

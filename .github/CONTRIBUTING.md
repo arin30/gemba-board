@@ -3,6 +3,13 @@
 You can propose a feature, a fix or a change to this guide. A small fix can start with a pull request.
 A large change starts with an issue, so that the design is agreed before the work.
 
+## Where to start
+
+- A question about the install or the use goes to [Discussions](https://github.com/itigges22/gemba-board/discussions).
+- An issue with the label `good first issue` is a small task that needs little knowledge of the code.
+- Write a comment on an issue before you start, so that two people do not do the same work.
+- Make your change on a branch of your own fork and open a pull request to `main`.
+
 ## The first rule: code that a person can read
 
 Human readability and long-term maintainability come first.
@@ -85,7 +92,7 @@ Copy [docs/decisions/template.md](../docs/decisions/template.md), fill it in, an
    closes it with the reason.
 2. A reviewer who is not the author reads the change.
 3. The `tests` workflow must pass on the exact commit. A later push needs a new review and a new test run.
-4. A maintainer merges the change.
+4. A maintainer merges the change. The pull request becomes one commit on `main`.
 
 ## Commits
 
@@ -94,9 +101,8 @@ says a tool generated the text. You can use any tool to write a change, but you 
 
 ## Conduct
 
-Be respectful and keep the discussion on the work. Harassment, personal attacks, discrimination and publishing a
-person's private information are not allowed. A maintainer can hide or remove a comment, or remove the access of a
-participant who breaks these rules, and records the reason. Report a conduct problem privately to a maintainer.
+The [code of conduct](../CODE_OF_CONDUCT.md) applies to each issue, pull request and discussion. It also tells how
+to report a conduct problem privately.
 
 ## Security
 

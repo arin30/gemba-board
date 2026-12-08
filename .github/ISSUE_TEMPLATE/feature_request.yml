@@ -1,0 +1,23 @@
+name: Feature request
+description: Propose an improvement or a new function
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What you tried to do, and where the board did not help. A real example helps most.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: What the board must do instead.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What you tried
+      description: A setting or another tool that you tried, and why it was not sufficient.

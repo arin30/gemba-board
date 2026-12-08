@@ -1,0 +1,51 @@
+name: Bug report
+description: The board does something wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what the board did.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of the board
+      description: "The output of: git -C ~/gemba-board rev-parse --short HEAD"
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How you installed the board
+      options:
+        - install.sh (the one command)
+        - By hand
+        - Docker
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Computer and system
+      description: For example "Raspberry Pi 5, Raspberry Pi OS 64-bit" or "macOS 15".
+    validations:
+      required: true
+  - type: dropdown
+    id: tool
+    attributes:
+      label: Agent tool
+      options:
+        - Claude Code
+        - Codex
+        - Antigravity
+        - OpenCode
+        - None, or the problem is not about a tool
+  - type: textarea
+    id: output
+    attributes:
+      label: Output or alert text
+      description: The text in the terminal of the board, or the text of the alert on the Alerts page. Remove each key, token and private address first.
+      render: text
